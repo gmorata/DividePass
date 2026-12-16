@@ -1,0 +1,256 @@
+.expenses-page {
+  animation: slideUpFade 0.3s ease-out forwards;
+}
+
+.expenses-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.expenses-setup {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  background: rgba(251, 146, 60, 0.12);
+  border: 1px solid rgba(251, 146, 60, 0.45);
+  color: var(--text-main);
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.25rem;
+}
+
+.expenses-setup svg { color: #ea580c; flex-shrink: 0; margin-top: 0.15rem; }
+.expenses-setup p { margin: 0.3rem 0 0; color: var(--text-muted); }
+.expenses-setup code { font-size: 0.85em; }
+
+.expenses-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.expense-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.expense-stat svg { color: var(--primary); }
+.expense-stat.danger svg { color: var(--error); }
+.expense-stat.warning svg { color: #ea580c; }
+.expense-stat span {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--secondary);
+  line-height: 1.1;
+}
+.expense-stat small { color: var(--text-muted); }
+
+.expenses-calendar-card {
+  padding: 1.15rem;
+  margin-bottom: 1.25rem;
+}
+
+.expenses-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.expenses-section-header h2,
+.expenses-history h2 {
+  margin: 0;
+  color: var(--secondary);
+  font-size: 1.1rem;
+}
+
+.expenses-section-header p {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-transform: capitalize;
+}
+
+.calendar-nav button {
+  width: 34px;
+  height: 34px;
+  border-radius: 0.6rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.expenses-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.calendar-weekday {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.25rem;
+}
+
+.calendar-day {
+  min-height: 86px;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.45rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.calendar-day.empty { background: transparent; border-color: transparent; }
+.calendar-day.today { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.calendar-day.has-debt { background: rgba(239, 68, 68, 0.045); }
+
+.calendar-day-number {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.calendar-debt {
+  width: 100%;
+  border: 0;
+  border-left: 3px solid var(--error);
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--text-main);
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.45rem;
+  margin-bottom: 0.3rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendar-debt strong,
+.calendar-debt small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-debt strong { font-size: 0.74rem; }
+.calendar-debt small { font-size: 0.72rem; color: var(--error); font-weight: 700; }
+.calendar-debt.warning { border-left-color: #ea580c; background: rgba(251, 146, 60, 0.13); }
+.calendar-debt.warning small { color: #ea580c; }
+.calendar-debt.ok { border-left-color: var(--primary); background: rgba(79, 70, 229, 0.09); }
+.calendar-debt.ok small { color: var(--primary); }
+
+.expenses-toolbar {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.expenses-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.expenses-table th,
+.expenses-table td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.expenses-table th {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.expense-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin-top: 0.2rem;
+}
+
+.due-badge {
+  display: inline-flex;
+  padding: 0.32rem 0.7rem;
+  border-radius: 2rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(79, 70, 229, 0.1);
+  color: var(--primary);
+}
+
+.due-badge.overdue,
+.due-badge.soon { background: rgba(239, 68, 68, 0.12); color: var(--error); }
+.due-badge.warning { background: rgba(251, 146, 60, 0.14); color: #ea580c; }
+.due-badge.muted { background: rgba(148, 163, 184, 0.14); color: var(--text-muted); }
+
+.expense-pay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+}
+
+.expenses-history {
+  padding: 1.15rem;
+  margin-top: 1.25rem;
+}
+
+.history-list { margin-top: 0.85rem; }
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-item:last-child { border-bottom: 0; }
+.history-item svg { color: var(--success); flex-shrink: 0; }
+.history-item div { flex: 1; min-width: 0; }
+.history-item span { display: block; color: var(--text-muted); font-size: 0.85rem; }
+
+.expenses-modal { max-width: 620px; width: calc(100vw - 2rem); }
+.pay-summary { color: var(--text-muted); line-height: 1.5; margin: 0 0 1rem; }
+.pay-summary strong { color: var(--secondary); }
+
+@media (max-width: 760px) {
+  .calendar-day { min-height: 64px; padding: 0.3rem; }
+  .calendar-debt strong { display: none; }
+  .calendar-debt small { font-size: 0.65rem; }
+  .expenses-table th:nth-child(4),
+  .expenses-table td:nth-child(4) { display: none; }
+  .expenses-table th,
+  .expenses-table td { padding: 0.8rem 0.65rem; }
+}

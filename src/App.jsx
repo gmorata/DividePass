@@ -49,6 +49,7 @@ import Announcements from './pages/admin/Announcements';
 import InterestList from './pages/admin/InterestList';
 import Settings from './pages/admin/Settings';
 import AdminWallets from './pages/admin/Wallets';
+import Expenses from './pages/admin/Expenses';
 
 import './App.css';
 
@@ -108,6 +109,7 @@ function App() {
             <Route path="announcements" element={<Announcements />} />
             <Route path="interest" element={<InterestList />} />
             <Route path="wallets" element={<AdminWallets />} />
+            <Route path="expenses" element={<Expenses />} />
             <Route path="settings" element={<Settings />} />
             </Route>
 

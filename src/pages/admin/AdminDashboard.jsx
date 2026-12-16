@@ -57,6 +57,7 @@ function AdminDashboard() {
     activeSubscriptions: 0,
     monthlyRevenue: 0,
     saasCosts: 0,
+    nextDebt: null,
     expectedProfit: 0,
     openTickets: 0,
   });
@@ -87,7 +88,7 @@ function AdminDashboard() {
         supabase.from('users').select('id', { count: 'exact', head: true }).eq('role', 'user'),
         supabase.from('user_subscriptions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
         supabase.from('payments').select('amount').eq('status', 'paid').gte('created_at', firstDayOfMonth).lte('created_at', lastDayOfMonth),
-        supabase.from('master_accounts').select('monthly_cost').eq('status', 'active'),
+        supabase.from('subscription_expenses').select('name,amount,cycle_months,next_due_date').eq('status', 'active').order('next_due_date', { ascending: true }),
         supabase.from('support_tickets').select('id', { count: 'exact', head: true }).in('status', ['open', 'in_progress']),
         supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(10),
         supabase.from('users').select('role'),
@@ -103,8 +104,21 @@ function AdminDashboard() {
       }
 
       let saasCosts = 0;
+      let nextDebt = null;
       if (costsRes.data && costsRes.data.length > 0) {
-        saasCosts = costsRes.data.reduce((sum, c) => sum + (Number(c.monthly_cost) || 0), 0);
+        saasCosts = costsRes.data.reduce(
+          (sum, c) => sum + (Number(c.amount) || 0) / (Number(c.cycle_months) || 1),
+          0
+        );
+        nextDebt = costsRes.data[0];
+      } else if (costsRes.error) {
+        const legacyCosts = await supabase
+          .from('master_accounts')
+          .select('monthly_cost')
+          .eq('status', 'active');
+        if (legacyCosts.data) {
+          saasCosts = legacyCosts.data.reduce((sum, c) => sum + (Number(c.monthly_cost) || 0), 0);
+        }
       }
 
       const expectedProfit = monthlyRevenue - saasCosts;
@@ -115,6 +129,7 @@ function AdminDashboard() {
         activeSubscriptions,
         monthlyRevenue,
         saasCosts,
+        nextDebt,
         expectedProfit,
         openTickets,
       });
@@ -177,9 +192,11 @@ function AdminDashboard() {
     {
       icon: <TrendingDown size={20} />,
       iconClass: 'costs',
-      label: 'Custos SaaS',
+      label: 'Custos das assinaturas',
       value: formatCurrency(metrics.saasCosts),
-      sub: 'contas ativas',
+      sub: metrics.nextDebt
+        ? `próxima dívida: ${metrics.nextDebt.name} em ${new Date(`${metrics.nextDebt.next_due_date}T12:00:00`).toLocaleDateString('pt-BR')}`
+        : 'nenhuma despesa cadastrada',
     },
     {
       icon: <TrendingUp size={20} />,
