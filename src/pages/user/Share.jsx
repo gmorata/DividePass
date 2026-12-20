@@ -49,11 +49,11 @@ function Share() {
         let userNames = {};
         if (inviteeIds.length > 0) {
           const { data: usersData } = await supabase
-            .from('users')
-            .select('id, name, email')
+            .from('public_profiles')
+            .select('id, name, nickname')
             .in('id', inviteeIds);
           if (usersData) {
-            usersData.forEach(u => { userNames[u.id] = u.name || u.email; });
+            usersData.forEach(u => { userNames[u.id] = u.name || u.nickname; });
           }
         }
 

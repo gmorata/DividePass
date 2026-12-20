@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Send, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { attachPublicProfiles, PUBLIC_PROFILE_COLUMNS } from '../lib/publicProfiles';
 import { useAuth } from '../hooks/useAuth';
 import './GroupChat.css';
 
@@ -25,16 +26,18 @@ function GroupChat({ groupId }) {
     const load = async () => {
       const { data } = await supabase
         .from('group_messages')
-        .select('*, user:user_id (id, name, avatar_url)')
+        .select('id, group_id, user_id, message, created_at')
         .eq('group_id', groupId)
         .order('created_at', { ascending: true })
         .limit(100);
 
       if (data) {
-        data.forEach(msg => {
+        // Autores via public_profiles (users de terceiros fecha na Etapa 1).
+        const messagesWithUser = await attachPublicProfiles(data, 'user_id', 'user');
+        messagesWithUser.forEach(msg => {
           if (msg.user) userCacheRef.current[msg.user.id] = msg.user;
         });
-        setMessages(data);
+        setMessages(messagesWithUser);
       }
       setLoading(false);
     };
@@ -57,10 +60,10 @@ function GroupChat({ groupId }) {
           const cached = userCacheRef.current[msg.user_id];
           if (!cached) {
             const { data: userData } = await supabase
-              .from('users')
-              .select('id, name, avatar_url')
+              .from('public_profiles')
+              .select(PUBLIC_PROFILE_COLUMNS)
               .eq('id', msg.user_id)
-              .single();
+              .maybeSingle();
             if (userData) userCacheRef.current[userData.id] = userData;
             setMessages(prev => [...prev, { ...msg, user: userData || null }]);
           } else {
@@ -91,13 +94,14 @@ function GroupChat({ groupId }) {
         user_id: user.id,
         message: text.slice(0, 255),
       })
-      .select('*, user:user_id (id, name, avatar_url)')
+      .select('id, group_id, user_id, message, created_at')
       .single();
 
     if (error) {
       setSendError(error.message);
     } else {
-      setMessages(prev => [...prev, inserted]);
+      const [insertedWithUser] = await attachPublicProfiles([inserted], 'user_id', 'user');
+      setMessages(prev => [...prev, insertedWithUser]);
       setNewMsg('');
     }
     setSending(false);

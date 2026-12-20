@@ -1,6 +1,44 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
+import { attachGroupOwners, fetchPublicProfilesById } from '../lib/publicProfiles';
 import { useAuth } from './useAuth';
+
+// Etapa 1: colunas explicitas e seguras de groups (sem pix_key, pix_type,
+// owner_contact, reference_code, rejection_reason, reviewed_by). O dono e
+// resolvido via public_profiles (attachGroupOwners), sem e-mail.
+// PENDENCIA (fora desta etapa): embed credential:group_credentials (*) mantido.
+const GROUP_COLUMNS = `id, service_id, owner_id, name, slug, description, rules, tags,
+  status, price_per_slot, billing_cycle, available_cycles, custom_cycle_months,
+  custom_cycle_label, max_size, has_slot_limit, has_entrance_fee, entrance_fee,
+  verified, is_official, created_at`;
+const SUBSCRIPTION_GROUP_COLUMNS = `id, service_id, owner_id, name, slug, rules, status,
+  price_per_slot, custom_cycle_months, custom_cycle_label, is_official,
+  email_code_enabled, email_code_method`;
+const GROUP_SELECT = `
+  ${GROUP_COLUMNS},
+  service:service_id (*),
+  members:group_members (id, user_id, status),
+  credential:group_credentials (*)
+`;
+const SUBSCRIPTION_SELECT = `
+  *,
+  group:group_id (${SUBSCRIPTION_GROUP_COLUMNS},
+    credential:group_credentials (*), profiles:group_profiles (*)),
+  service:service_id (*)
+`;
+
+async function attachOwners(groups, subscriptions) {
+  const [groupsWithOwners, ownerProfiles] = await Promise.all([
+    attachGroupOwners(groups || []),
+    fetchPublicProfilesById((subscriptions || []).map((sub) => sub.group?.owner_id)),
+  ]);
+  const subscriptionsWithOwners = (subscriptions || []).map((sub) =>
+    sub.group
+      ? { ...sub, group: { ...sub.group, owner: ownerProfiles[sub.group.owner_id] || null } }
+      : sub
+  );
+  return [groupsWithOwners, subscriptionsWithOwners];
+}
 
 const getActiveMembers = (group) =>
   group.members?.filter(m => m.status === 'active').length || 0;
@@ -46,26 +84,21 @@ export function useAppData() {
     try {
       const [servicesRes, groupsRes, subscriptionsRes] = await Promise.all([
         supabase.from('streaming_services').select('*').eq('status', 'active').order('name'),
-        supabase.from('groups').select(`
-          *,
-          service:service_id (*),
-          members:group_members (*),
-          credential:group_credentials (*)
-        `).in('status', ['open', 'forming']),
-        supabase.from('user_subscriptions').select(`
-          *,
-          group:group_id (*),
-          service:service_id (*)
-        `).eq('user_id', user.id).eq('status', 'active')
+        supabase.from('groups').select(GROUP_SELECT).in('status', ['open', 'forming']),
+        supabase.from('user_subscriptions').select(SUBSCRIPTION_SELECT)
+          .eq('user_id', user.id).eq('status', 'active')
       ]);
 
       if (servicesRes.error) throw servicesRes.error;
       if (groupsRes.error) throw groupsRes.error;
       if (subscriptionsRes.error) throw subscriptionsRes.error;
 
+      const [groupsWithOwners, subscriptionsWithOwners] = await attachOwners(
+        groupsRes.data, subscriptionsRes.data
+      );
       setStreamingServices(servicesRes.data || []);
-      setGroups(groupsRes.data || []);
-      setActiveSubscriptions(subscriptionsRes.data || []);
+      setGroups(groupsWithOwners);
+      setActiveSubscriptions(subscriptionsWithOwners);
     } catch (err) {
       console.error('Error fetching app data:', err);
       setError(err.message);
@@ -88,18 +121,9 @@ export function useAppData() {
       try {
         const [servicesRes, groupsRes, subscriptionsRes, announcementsRes] = await Promise.all([
           supabase.from('streaming_services').select('*').eq('status', 'active').order('name'),
-          supabase.from('groups').select(`
-            *,
-            service:service_id (*),
-            members:group_members (*),
-            credential:group_credentials (*),
-            owner:owner_id (id, name, email, avatar_url, role)
-          `).in('status', ['open', 'forming']),
-          supabase.from('user_subscriptions').select(`
-            *,
-            group:group_id (*, credential:group_credentials (*), profiles:group_profiles(*), owner:owner_id (id, name, avatar_url, role)),
-            service:service_id (*)
-          `).eq('user_id', user.id).eq('status', 'active'),
+          supabase.from('groups').select(GROUP_SELECT).in('status', ['open', 'forming']),
+          supabase.from('user_subscriptions').select(SUBSCRIPTION_SELECT)
+            .eq('user_id', user.id).eq('status', 'active'),
           supabase.from('announcements').select('*').eq('is_active', true).or(`target_user_id.is.null,target_user_id.eq.${user.id}`).order('created_at', { ascending: false })
         ]);
 
@@ -107,10 +131,14 @@ export function useAppData() {
         if (groupsRes.error) throw groupsRes.error;
         if (subscriptionsRes.error) throw subscriptionsRes.error;
 
+        const [groupsWithOwners, subscriptionsWithOwners] = await attachOwners(
+          groupsRes.data, subscriptionsRes.data
+        );
+
         if (!cancelled) {
           setStreamingServices(servicesRes.data || []);
-          setGroups(groupsRes.data || []);
-          setActiveSubscriptions(subscriptionsRes.data || []);
+          setGroups(groupsWithOwners);
+          setActiveSubscriptions(subscriptionsWithOwners);
           setAnnouncements(announcementsRes.data || []);
           setError(null);
         }
@@ -218,9 +246,9 @@ export function useAppData() {
       const { data: groupData, error: groupError } = await supabase
         .from('groups')
         .select(`
-          *,
+          id, service_id, max_size,
           service:service_id (max_group_size),
-          members:group_members (*)
+          members:group_members (id, user_id, status)
         `)
         .eq('id', groupId)
         .single();

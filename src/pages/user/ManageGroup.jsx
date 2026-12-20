@@ -5,6 +5,7 @@ import {
   CheckCircle, X, AlertTriangle, Eye, EyeOff, Mail, MailPlus, Copy
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { attachPublicProfiles } from '../../lib/publicProfiles';
 import { useAuth } from '../../hooks/useAuth';
 import './ManageGroup.css';
 
@@ -45,9 +46,13 @@ function ManageGroup() {
       try {
         setLoading(true);
 
+        // Etapa 1: colunas explicitas. email_address (mailbox do grupo) nao esta
+        // na lista segura do pacote (secao 4.2), mas esta tela do dono a exibe:
+        // o grant de groups para authenticated precisa inclui-la (ou ela precisa
+        // sair via view/RPC do dono), senao esta query quebra no fechamento.
         const { data: groupData, error: groupError } = await supabase
           .from('groups')
-          .select('*')
+          .select('id, service_id, owner_id, name, status, price_per_slot, email_address')
           .eq('id', groupId)
           .eq('owner_id', user.id)
           .single();
@@ -62,14 +67,16 @@ function ManageGroup() {
 
         const [serviceRes, membersRes, credsRes, revenueRes] = await Promise.all([
           supabase.from('streaming_services').select('id, name, full_name, icon, icon_url, color, slug').eq('id', groupData.service_id).single(),
-          supabase.from('group_members').select('user_id, created_at, status, user:user_id (id, name, email)').eq('group_id', groupId).order('created_at'),
+          supabase.from('group_members').select('user_id, created_at, status').eq('group_id', groupId).order('created_at'),
           supabase.from('group_credentials').select('*').eq('group_id', groupId).maybeSingle(),
           supabase.from('wallet_transactions').select('amount, type').eq('group_id', groupId).eq('type', 'credit'),
         ]);
 
         if (serviceRes.data) setService(serviceRes.data);
 
-        const activeMembers = (membersRes.data || []).filter(m => m.status === 'active');
+        // Membros via public_profiles: sem e-mail de terceiros.
+        const membersWithUser = await attachPublicProfiles(membersRes.data || [], 'user_id', 'user');
+        const activeMembers = membersWithUser.filter(m => m.status === 'active');
         setMembers(activeMembers);
         setStats({
           activeMembers: activeMembers.length,
@@ -282,8 +289,8 @@ function ManageGroup() {
                   <div key={member.user_id} className="manage-member-row">
                     <div className="manage-member-number">#{idx + 1}</div>
                     <div className="manage-member-info">
-                      <strong>{member.user?.name || 'Sem nome'}</strong>
-                      <span>{member.user?.email || member.user_id}</span>
+                      <strong>{member.user?.name || member.user?.nickname || 'Sem nome'}</strong>
+                      <span>{member.user?.nickname || member.user_id}</span>
                     </div>
                     <CheckCircle size={16} className="manage-member-check" />
                   </div>

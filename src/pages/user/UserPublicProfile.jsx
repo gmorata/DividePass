@@ -14,9 +14,11 @@ function UserPublicProfile() {
 
   useEffect(() => {
     const load = async () => {
+      // Etapa 1: perfil de terceiro via public_profiles. A view nao expoe
+      // created_at, entao "membro desde" deixa de ser exibido (ver render).
       const { data: userData, error: userErr } = await supabase
-        .from('users')
-        .select('id, name, avatar_url, nickname, created_at, role')
+        .from('public_profiles')
+        .select('id, name, nickname, avatar_url, role')
         .eq('id', userId)
         .single();
 
@@ -131,11 +133,13 @@ function UserPublicProfile() {
             {profile.role === 'admin' && <span className="up-official-badge">✓ Oficial</span>}
           </h1>
           {profile.nickname && <p className="up-full-name">{profile.name}</p>}
-          <div className="up-meta">
-            <span className="up-meta-item">
-              <Calendar size={14} /> {getMemberSince(profile.created_at)}
-            </span>
-          </div>
+          {profile.created_at && (
+            <div className="up-meta">
+              <span className="up-meta-item">
+                <Calendar size={14} /> {getMemberSince(profile.created_at)}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

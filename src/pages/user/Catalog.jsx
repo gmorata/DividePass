@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, Check, BadgeCheck, Search, X, Bell, Pin, Star } from 'lucide-react';
 import { useAppDataContext } from '../../contexts/AppDataContext';
 import { supabase } from '../../lib/supabase';
+import { attachGroupOwners, fetchAdminPublicProfile } from '../../lib/publicProfiles';
 import { useAuth } from '../../hooks/useAuth';
 import './Catalog.css';
 
@@ -87,18 +88,24 @@ function Catalog() {
 
     let cancelled = false;
     const fetchGroups = async () => {
+      // Etapa 1: colunas seguras de groups; dono via public_profiles (sem e-mail).
+      // PENDENCIA (fora desta etapa): embed credential:group_credentials (*) mantido.
       const { data } = await supabase
         .from('groups')
         .select(`
-          *,
+          id, service_id, owner_id, name, slug, tags, status, price_per_slot,
+          billing_cycle, available_cycles, max_size, has_slot_limit,
+          verified, is_official, created_at,
           service:service_id (*),
-          members:group_members (*),
-          credential:group_credentials (*),
-          owner:owner_id (id, name, email, avatar_url, role)
+          members:group_members (id, user_id, status),
+          credential:group_credentials (*)
         `)
         .eq('service_id', selectedService.id)
         .in('status', ['open', 'forming']);
-      if (!cancelled && data) setExtraGroups(data);
+      if (!cancelled && data) {
+        const groupsWithOwners = await attachGroupOwners(data);
+        if (!cancelled) setExtraGroups(groupsWithOwners);
+      }
     };
     fetchGroups();
     return () => { cancelled = true; };
@@ -109,11 +116,7 @@ function Catalog() {
     const hasNoOwner = allGroups.some(g => !g.owner);
     if (!hasNoOwner || adminUser) return;
     const fetchAdmin = async () => {
-      const { data } = await supabase
-        .from('users')
-        .select('id, name, avatar_url, role')
-        .limit(1)
-        .maybeSingle();
+      const data = await fetchAdminPublicProfile();
       if (data) setAdminUser(data);
     };
     fetchAdmin();

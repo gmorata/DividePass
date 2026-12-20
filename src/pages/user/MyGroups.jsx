@@ -16,8 +16,9 @@ function MyGroups() {
       setLoading(true);
       const { data } = await supabase
         .from('groups')
+        // Etapa 1: apenas as colunas seguras que esta tela usa.
         .select(`
-          *,
+          id, name, status, price_per_slot, max_size,
           service:service_id (id, name, full_name, icon, icon_url, color, slug),
           members:group_members (id, status)
         `)

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2, Shield, Users, ChevronDown, ChevronUp, Star, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { fetchPublicProfilesById, fetchAdminPublicProfile } from '../../lib/publicProfiles';
 import { useAuth } from '../../hooks/useAuth';
 import './GroupDetail.css';
 
@@ -38,11 +39,13 @@ function GroupDetail() {
 
   useEffect(() => {
     const load = async () => {
+      // Etapa 1: colunas seguras de groups; dono e membros resolvidos via
+      // public_profiles (sem e-mail e sem created_at de terceiros).
       const QUERY = `
-        *,
+        id, service_id, owner_id, name, slug, description, rules, status,
+        price_per_slot, billing_cycle, max_size, has_slot_limit, verified,
         service:service_id (*),
-        members:group_members (*, user:user_id (id, name, avatar_url, created_at)),
-        owner:owner_id (id, name, avatar_url, created_at, email, role)
+        members:group_members (id, user_id, status, profile_name)
       `;
 
       let data;
@@ -70,10 +73,20 @@ function GroupDetail() {
         return;
       }
 
-      setGroup(data);
+      const profilesById = await fetchPublicProfilesById([
+        data.owner_id,
+        ...(data.members || []).map((m) => m.user_id),
+      ]);
+      const ownerProfile = profilesById[data.owner_id] || null;
+      const membersWithUser = (data.members || []).map((m) => ({
+        ...m,
+        user: profilesById[m.user_id] || null,
+      }));
+
+      setGroup({ ...data, owner: ownerProfile, members: membersWithUser });
       setService(data.service);
-      setMembers(data.members?.filter(m => m.status === 'active') || []);
-      setOwner(data.owner);
+      setMembers(membersWithUser.filter(m => m.status === 'active'));
+      setOwner(ownerProfile);
       setLoading(false);
     };
 
@@ -83,11 +96,7 @@ function GroupDetail() {
   useEffect(() => {
     if (owner || !group) return;
     const fetchAdmin = async () => {
-      const { data } = await supabase
-        .from('users')
-        .select('id, name, avatar_url, role')
-        .limit(1)
-        .maybeSingle();
+      const data = await fetchAdminPublicProfile();
       if (data) setOwner(data);
     };
     fetchAdmin();

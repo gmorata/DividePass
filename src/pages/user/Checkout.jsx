@@ -4,9 +4,22 @@ import { Loader2, Shield, ChevronLeft, CreditCard, CheckCircle, ScrollText, Cloc
 import { useAppDataContext } from '../../contexts/AppDataContext';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../lib/supabase';
+import { attachGroupOwners } from '../../lib/publicProfiles';
 import IOPayCardForm from '../../components/IOPayCardForm';
 import '../../components/IOPayCardForm.css';
 import './Checkout.css';
+
+// Etapa 1: colunas seguras de groups (sem pix_key, pix_type, owner_contact,
+// reference_code, rejection_reason, reviewed_by); dono via public_profiles,
+// sem e-mail. PENDENCIA (fora desta etapa): credential:group_credentials (*) mantido.
+const GROUP_SELECT = `
+  id, service_id, owner_id, name, slug, rules, status, price_per_slot,
+  billing_cycle, available_cycles, custom_cycle_months, custom_cycle_label,
+  max_size, has_slot_limit, has_entrance_fee, entrance_fee,
+  service:service_id (*),
+  members:group_members (id, user_id, status),
+  credential:group_credentials (*)
+`;
 
 const CYCLE_OPTIONS = {
   monthly: { label: 'Mensal', months: 1 },
@@ -87,7 +100,7 @@ function Checkout() {
 
       const tryBySlug = await supabase
         .from('groups')
-        .select(`*, service:service_id (*), members:group_members (*), credential:group_credentials (*), owner:owner_id (id, name, email)`)
+        .select(GROUP_SELECT)
         .eq('slug', groupSlug)
         .eq('status', 'open')
         .maybeSingle();
@@ -99,7 +112,7 @@ function Checkout() {
       if (!cancelled && !groupData) {
         const tryById = await supabase
           .from('groups')
-          .select(`*, service:service_id (*), members:group_members (*), credential:group_credentials (*), owner:owner_id (id, name, email)`)
+          .select(GROUP_SELECT)
           .eq('id', groupSlug)
           .eq('status', 'open')
           .maybeSingle();
@@ -112,7 +125,7 @@ function Checkout() {
       if (!cancelled && !groupData) {
         const tryByName = await supabase
           .from('groups')
-          .select(`*, service:service_id (*), members:group_members (*), credential:group_credentials (*), owner:owner_id (id, name, email)`)
+          .select(GROUP_SELECT)
           .ilike('name', groupSlug)
           .eq('status', 'open')
           .maybeSingle();
@@ -126,6 +139,9 @@ function Checkout() {
         if (!cancelled) setRemoteGroup(null);
         return;
       }
+
+      [groupData] = await attachGroupOwners([groupData]);
+      if (cancelled) return;
 
       const service = groupData.service || null;
 
