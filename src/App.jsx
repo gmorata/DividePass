@@ -45,6 +45,7 @@ import GroupForm from './pages/admin/GroupForm';
 import Credentials from './pages/admin/Credentials';
 import Support from './pages/admin/Support';
 import AdminTicketDetail from './pages/admin/AdminTicketDetail';
+import OnboardingAdmin from './pages/admin/OnboardingAdmin';
 import Announcements from './pages/admin/Announcements';
 import InterestList from './pages/admin/InterestList';
 import Settings from './pages/admin/Settings';
@@ -106,6 +107,7 @@ function App() {
             <Route path="credentials" element={<Credentials />} />
             <Route path="support" element={<Support />} />
             <Route path="support/:ticketId" element={<AdminTicketDetail />} />
+            <Route path="onboarding" element={<OnboardingAdmin />} />
             <Route path="announcements" element={<Announcements />} />
             <Route path="interest" element={<InterestList />} />
             <Route path="wallets" element={<AdminWallets />} />

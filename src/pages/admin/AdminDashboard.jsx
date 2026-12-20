@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import {
   Users,
@@ -9,6 +10,7 @@ import {
   Activity,
   DollarSign,
   Shield,
+  UserRoundX,
 } from 'lucide-react';
 import './AdminDashboard.css';
 
@@ -60,6 +62,7 @@ function AdminDashboard() {
     nextDebt: null,
     expectedProfit: 0,
     openTickets: 0,
+    incompleteOnboarding: 0,
   });
   const [activities, setActivities] = useState([]);
   const [stats, setStats] = useState({
@@ -84,6 +87,7 @@ function AdminDashboard() {
         activitiesRes,
         rolesRes,
         groupsRes,
+        onboardingRes,
       ] = await Promise.all([
         supabase.from('users').select('id', { count: 'exact', head: true }).eq('role', 'user'),
         supabase.from('user_subscriptions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
@@ -93,6 +97,7 @@ function AdminDashboard() {
         supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(10),
         supabase.from('users').select('role'),
         supabase.from('groups').select('status'),
+        supabase.from('users').select('id', { count: 'exact', head: true }).not('onboarding_started_at', 'is', null).is('onboarding_completed_at', null),
       ]);
 
       const totalUsers = usersRes.count || 0;
@@ -123,6 +128,7 @@ function AdminDashboard() {
 
       const expectedProfit = monthlyRevenue - saasCosts;
       const openTickets = ticketsRes.count || 0;
+      const incompleteOnboarding = onboardingRes.count || 0;
 
       setMetrics({
         totalUsers,
@@ -132,6 +138,7 @@ function AdminDashboard() {
         nextDebt,
         expectedProfit,
         openTickets,
+        incompleteOnboarding,
       });
 
       setActivities(activitiesRes.data || []);
@@ -211,7 +218,16 @@ function AdminDashboard() {
       iconClass: 'tickets',
       label: 'Tickets Abertos',
       value: metrics.openTickets.toLocaleString('pt-BR'),
-      sub: 'abertos ou em andamento',
+      sub: 'abertos ou em andamento — clique para abrir',
+      to: '/admin/support',
+    },
+    {
+      icon: <UserRoundX size={20} />,
+      iconClass: 'tickets',
+      label: 'Onboarding incompleto',
+      value: metrics.incompleteOnboarding.toLocaleString('pt-BR'),
+      sub: 'pararam no meio — clique para abrir',
+      to: '/admin/onboarding',
     },
   ];
 
@@ -223,16 +239,26 @@ function AdminDashboard() {
       </div>
 
       <div className="metrics-grid">
-        {metricCards.map((card) => (
-          <div className="metric-card" key={card.label}>
-            <div className={`metric-icon ${card.iconClass}`}>{card.icon}</div>
-            <div className="metric-info">
-              <span className="metric-label">{card.label}</span>
-              <span className={`metric-value ${card.className || ''}`}>{card.value}</span>
-              <span className="metric-sub">{card.sub}</span>
-            </div>
-          </div>
-        ))}
+        {metricCards.map((card) => {
+          const content = (
+            <>
+              <div className={`metric-icon ${card.iconClass}`}>{card.icon}</div>
+              <div className="metric-info">
+                <span className="metric-label">{card.label}</span>
+                <span className={`metric-value ${card.className || ''}`}>{card.value}</span>
+                <span className="metric-sub">{card.sub}</span>
+              </div>
+            </>
+          );
+          // Navegacao por URL (sem pop-up): card com destino vira Link.
+          return card.to ? (
+            <Link className="metric-card" key={card.label} to={card.to} style={{ textDecoration: 'none', color: 'inherit', cursor: 'pointer' }}>
+              {content}
+            </Link>
+          ) : (
+            <div className="metric-card" key={card.label}>{content}</div>
+          );
+        })}
       </div>
 
       <div className="activity-section">
