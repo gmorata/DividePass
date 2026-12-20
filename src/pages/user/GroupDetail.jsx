@@ -169,7 +169,7 @@ function GroupDetail() {
               {group?.status === 'open' ? 'Aberto' : group?.status === 'forming' ? 'Formando' : 'Fechado'}
             </span>
             <span className="gd-badge spots">
-              <Users size={12} /> {spots > 0 ? `${spots} vaga${spots > 1 ? 's' : ''}` : 'Lotado'}
+              <Users size={12} /> {spots > 0 ? `${spots} vaga${spots > 1 ? 's' : ''}` : 'Esgotado'}
             </span>
           </div>
         </div>
@@ -187,7 +187,7 @@ function GroupDetail() {
           </Link>
         ) : isFull ? (
           <button className="btn btn-outline gd-cta-btn" disabled>
-            Grupo Lotado
+            Grupo Esgotado
           </button>
         ) : (
           <Link to={`/dashboard/checkout/${group?.slug || group?.id}`} className="btn btn-primary gd-cta-btn">
@@ -356,7 +356,7 @@ function GroupDetail() {
             Acessar Credenciais
           </Link>
         ) : isFull ? (
-          <button className="btn btn-outline gd-cta-btn" disabled>Grupo Lotado</button>
+          <button className="btn btn-outline gd-cta-btn" disabled>Grupo Esgotado</button>
         ) : (
           <Link to={`/dashboard/checkout/${group?.slug || group?.id}`} className="btn btn-primary gd-cta-btn">
             Entrar no Grupo — R$ {price.toFixed(2).replace('.', ',')} / {CYCLE_LABELS[cycle] || cycle}

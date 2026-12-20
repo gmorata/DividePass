@@ -209,7 +209,7 @@ function Groups() {
                       </div>
                     </div>
                     <span className={`group-tag ${full ? 'full' : 'open'}`}>
-                      {full ? 'Cheio' : `${spots} ${spots === 1 ? 'vaga' : 'vagas'}`}
+                      {full ? 'Esgotado' : `${spots} ${spots === 1 ? 'vaga' : 'vagas'}`}
                     </span>
                   </div>
 

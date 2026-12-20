@@ -329,7 +329,7 @@ function Catalog() {
                   </h3>
                   <div className="group-card-tags">
                     {full ? (
-                      <span className="tag tag-full">Cheio</span>
+                      <span className="tag tag-full">Esgotado</span>
                     ) : hasSlotLimit ? (
                       <span className="tag tag-open">
                         {spots} {spots === 1 ? 'vaga' : 'vagas'}
