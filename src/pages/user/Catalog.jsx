@@ -63,6 +63,7 @@ function Catalog() {
   const [interestModal, setInterestModal] = useState(false);
   const [interestMsg, setInterestMsg] = useState('');
   const [interestSent, setInterestSent] = useState(false);
+  const [waitlistState, setWaitlistState] = useState('idle'); // idle|sending|done
   const [extraGroups, setExtraGroups] = useState([]);
   const [adminUser, setAdminUser] = useState(null);
 
@@ -162,6 +163,26 @@ function Catalog() {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  // Lista de espera com 1 clique (sem duplicar: unique service_id+user_id).
+  const handleWaitlistOneClick = async () => {
+    if (!selectedService) return;
+    if (!user) {
+      navigate('/register');
+      return;
+    }
+    if (waitlistState !== 'idle') return;
+    setWaitlistState('sending');
+    const { error } = await supabase
+      .from('group_interest')
+      .upsert({
+        service_id: selectedService.id,
+        user_id: user.id,
+        group_id: null,
+        message: null,
+      }, { onConflict: 'service_id, user_id', ignoreDuplicates: true });
+    setWaitlistState(error && error.code !== '23505' ? 'idle' : 'done');
   };
 
   const serviceData = selectedService
@@ -293,12 +314,35 @@ function Catalog() {
           </div>
         </div>
 
-        {filteredGroups.length === 0 && (
+        {!search && !filteredGroups.some(g => getSpots(g, selectedService) > 0) && (
+          <div className="waitlist-cta">
+            <div>
+              <h3>{filteredGroups.length === 0
+                ? `Ainda não há grupo aberto de ${selectedService.name}`
+                : `Os grupos de ${selectedService.name} estão esgotados`}</h3>
+              <p>
+                Entre na lista de espera: quando juntarmos interessados suficientes,
+                abrimos um novo grupo e avisamos você primeiro.
+              </p>
+            </div>
+            {waitlistState === 'done' ? (
+              <span className="waitlist-done"><Check size={18} /> Você está na lista de espera!</span>
+            ) : (
+              <button
+                className="btn btn-primary waitlist-btn"
+                onClick={handleWaitlistOneClick}
+                disabled={waitlistState === 'sending'}
+              >
+                <Bell size={16} />
+                {user ? 'Quero entrar na lista de espera' : 'Cadastre-se para entrar na lista de espera'}
+              </button>
+            )}
+          </div>
+        )}
+
+        {filteredGroups.length === 0 && search && (
           <div className="empty-groups">
-            <p>Nenhum grupo encontrado{search ? ' para sua busca' : ''}.</p>
-            <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => setInterestModal(true)}>
-              <Bell size={16} /> Solicitar Novo Grupo
-            </button>
+            <p>Nenhum grupo encontrado para sua busca.</p>
           </div>
         )}
 

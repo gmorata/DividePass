@@ -1159,3 +1159,9 @@
     font-size: 0.85rem;
   }
 }
+
+.waitlist-cta { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; padding:20px; margin-bottom:20px; border-radius:14px; border:1px solid rgba(124,58,237,.5); background:linear-gradient(135deg, rgba(124,58,237,.18), rgba(14,165,233,.12)); }
+.waitlist-cta h3 { margin:0 0 6px; }
+.waitlist-cta p { margin:0; opacity:.85; max-width:520px; }
+.waitlist-btn { display:inline-flex; align-items:center; gap:8px; font-weight:700; padding:12px 20px; }
+.waitlist-done { display:inline-flex; align-items:center; gap:8px; font-weight:700; color:#4ADE80; }
