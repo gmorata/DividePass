@@ -11,14 +11,14 @@ import './Checkout.css';
 
 // Etapa 1: colunas seguras de groups (sem pix_key, pix_type, owner_contact,
 // reference_code, rejection_reason, reviewed_by); dono via public_profiles,
-// sem e-mail. PENDENCIA (fora desta etapa): credential:group_credentials (*) mantido.
+// sem e-mail. Etapa 2 (hotfix): sem embed de credencial pre-compra
+// (rota publica /checkout/:groupSlug; a credencial nao era exibida).
 const GROUP_SELECT = `
   id, service_id, owner_id, name, slug, rules, status, price_per_slot,
   billing_cycle, available_cycles, custom_cycle_months, custom_cycle_label,
   max_size, has_slot_limit, has_entrance_fee, entrance_fee,
   service:service_id (*),
-  members:group_members (id, user_id, status),
-  credential:group_credentials (*)
+  members:group_members (id, user_id, status)
 `;
 
 const CYCLE_OPTIONS = {
@@ -147,7 +147,7 @@ function Checkout() {
 
       if (!cancelled) {
         setRemoteGroup({
-          group: { ...groupData, credentials: groupData.credential || {} },
+          group: { ...groupData, credentials: [] },
           service,
           spots: groupData.has_slot_limit === false
             ? Infinity

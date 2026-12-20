@@ -6,7 +6,9 @@ import { useAuth } from './useAuth';
 // Etapa 1: colunas explicitas e seguras de groups (sem pix_key, pix_type,
 // owner_contact, reference_code, rejection_reason, reviewed_by). O dono e
 // resolvido via public_profiles (attachGroupOwners), sem e-mail.
-// PENDENCIA (fora desta etapa): embed credential:group_credentials (*) mantido.
+// Etapa 2 (hotfix): embed de credencial REMOVIDO da carga de grupos
+// open/forming (pre-compra). O embed em SUBSCRIPTION_SELECT fica por ora:
+// e a fonte pos-compra da tela de credenciais ate a Edge reveal-credentials.
 const GROUP_COLUMNS = `id, service_id, owner_id, name, slug, description, rules, tags,
   status, price_per_slot, billing_cycle, available_cycles, custom_cycle_months,
   custom_cycle_label, max_size, has_slot_limit, has_entrance_fee, entrance_fee,
@@ -17,8 +19,7 @@ const SUBSCRIPTION_GROUP_COLUMNS = `id, service_id, owner_id, name, slug, rules,
 const GROUP_SELECT = `
   ${GROUP_COLUMNS},
   service:service_id (*),
-  members:group_members (id, user_id, status),
-  credential:group_credentials (*)
+  members:group_members (id, user_id, status)
 `;
 const SUBSCRIPTION_SELECT = `
   *,
@@ -208,7 +209,7 @@ export function useAppData() {
     return {
       group: {
         ...group,
-        credentials: group.credential || {}
+        credentials: []
       },
       service,
       spots: getAvailableSpots(group, service)
@@ -222,7 +223,7 @@ export function useAppData() {
     return {
       group: {
         ...group,
-        credentials: group.credential || {}
+        credentials: []
       },
       service,
       spots: getAvailableSpots(group, service)

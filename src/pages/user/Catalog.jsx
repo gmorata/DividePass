@@ -89,7 +89,7 @@ function Catalog() {
     let cancelled = false;
     const fetchGroups = async () => {
       // Etapa 1: colunas seguras de groups; dono via public_profiles (sem e-mail).
-      // PENDENCIA (fora desta etapa): embed credential:group_credentials (*) mantido.
+      // Etapa 2 (hotfix): sem embed de credencial pre-compra (nao era exibido).
       const { data } = await supabase
         .from('groups')
         .select(`
@@ -97,8 +97,7 @@ function Catalog() {
           billing_cycle, available_cycles, max_size, has_slot_limit,
           verified, is_official, created_at,
           service:service_id (*),
-          members:group_members (id, user_id, status),
-          credential:group_credentials (*)
+          members:group_members (id, user_id, status)
         `)
         .eq('service_id', selectedService.id)
         .in('status', ['open', 'forming']);
