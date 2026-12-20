@@ -15,6 +15,7 @@ function AdminTicketDetail() {
   const [loading, setLoading] = useState(true);
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const messagesEndRef = useRef(null);
   const { imageFile, imagePreview, handleImageChange, removeImage, uploadImage } = useSupportImageUpload();
 
@@ -81,6 +82,23 @@ function AdminTicketDetail() {
       alert('Erro ao enviar: ' + err.message);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleSuggest = async () => {
+    if (suggesting) return;
+    setSuggesting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-ticket-reply', {
+        body: { ticket_id: ticketId },
+      });
+      if (error) throw error;
+      if (data?.suggestion) setReplyText(data.suggestion);
+      else alert(data?.error || 'Não foi possível gerar a pré-resposta.');
+    } catch (err) {
+      alert('Erro ao gerar pré-resposta: ' + err.message);
+    } finally {
+      setSuggesting(false);
     }
   };
 
@@ -175,6 +193,10 @@ function AdminTicketDetail() {
               <ImageIcon size={18} />
               <input type="file" accept="image/*" onChange={handleImageChange} hidden />
             </label>
+            <button type="button" className="btn btn-outline" onClick={handleSuggest} disabled={suggesting}>
+              {suggesting ? <Loader2 size={16} className="spin" /> : <MessageSquare size={16} />}
+              Gerar pré-resposta
+            </button>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               <MessageSquare size={14} style={{ verticalAlign: 'middle' }} /> {messages.length}
             </span>
