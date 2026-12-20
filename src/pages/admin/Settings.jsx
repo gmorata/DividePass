@@ -17,7 +17,8 @@ const GATEWAYS = [
     description: 'Gateway principal. Checkout Pro, PIX, cartão, boleto.',
     icon: <CreditCard size={24} />,
     color: '#009ee3',
-    envKeys: ['mercadopago_public_key', 'mercadopago_access_token', 'mercadopago_client_id', 'mercadopago_client_secret'],
+    serverKeys: ['mercadopago_public_key', 'mercadopago_access_token', 'mercadopago_client_id', 'mercadopago_client_secret'],
+    publicKeys: [],
   },
   {
     id: 'stripe',
@@ -25,7 +26,8 @@ const GATEWAYS = [
     description: 'Gateway global. Cartão, PIX, Checkout Session.',
     icon: <Globe size={24} />,
     color: '#635bff',
-    envKeys: ['stripe_secret_key', 'stripe_webhook_secret'],
+    serverKeys: ['stripe_secret_key', 'stripe_webhook_secret'],
+    publicKeys: [],
   },
   {
     id: 'asaas',
@@ -33,7 +35,8 @@ const GATEWAYS = [
     description: 'Gateway brasileiro. PIX, boleto, cartão, recorrência.',
     icon: <Zap size={24} />,
     color: '#00c853',
-    envKeys: ['asaas_api_key', 'asaas_env'],
+    serverKeys: ['asaas_api_key'],
+    publicKeys: ['asaas_env'],
   },
   {
     id: 'iopay',
@@ -41,7 +44,8 @@ const GATEWAYS = [
     description: 'Gateway brasileiro. PIX, boleto, cartão.',
     icon: <Shield size={24} />,
     color: '#ff6d00',
-    envKeys: ['iopay_secret', 'iopay_email', 'iopay_seller_id', 'iopay_env'],
+    serverKeys: ['iopay_secret', 'iopay_email', 'iopay_seller_id'],
+    publicKeys: ['iopay_env'],
   },
   {
     id: 'pagarme',
@@ -49,8 +53,28 @@ const GATEWAYS = [
     description: 'Gateway brasileiro. PIX, cartão, boleto, recorrência.',
     icon: <CreditCard size={24} />,
     color: '#e91e63',
-    envKeys: ['pagarme_secret_key', 'pagarme_public_key'],
+    serverKeys: ['pagarme_secret_key', 'pagarme_public_key'],
+    publicKeys: [],
   },
+];
+
+const SMTP_KEYS = [
+  'smtp_host', 'smtp_port',
+  'smtp_user_support', 'smtp_user_noreply',
+  'smtp_from_support', 'smtp_from_noreply',
+];
+
+// Write-only: chaves secretas/identificadoras de gateway (serverKeys) vivem
+// como segredos no servidor e nunca são lidas nem gravadas pelo frontend.
+// Esta tela só lê/grava a config pública abaixo (taxas, ambiente, gateway
+// ativo e SMTP host/porta/remetentes).
+const PUBLIC_SETTING_KEYS = [
+  'gateway_fee_percent',
+  'platform_fee_percent',
+  'default_entrance_fee',
+  'active_gateway',
+  ...GATEWAYS.flatMap((g) => g.publicKeys),
+  ...SMTP_KEYS,
 ];
 
 function Settings() {
@@ -63,7 +87,7 @@ function Settings() {
   const [platformFee, setPlatformFee] = useState('');
   const [entranceFee, setEntranceFee] = useState('');
   const [activeGateway, setActiveGateway] = useState('mercadopago');
-  const [gatewayConfigs, setGatewayConfigs] = useState({});
+  const [gatewayPublicConfigs, setGatewayPublicConfigs] = useState({});
   const [smtpConfigs, setSmtpConfigs] = useState({});
 
   useEffect(() => {
@@ -71,7 +95,8 @@ function Settings() {
       setLoading(true);
       const { data, error: err } = await supabase
         .from('app_settings')
-        .select('key, value');
+        .select('key, value')
+        .in('key', PUBLIC_SETTING_KEYS);
 
       if (err) {
         setError('Erro ao carregar configurações.');
@@ -91,17 +116,12 @@ function Settings() {
 
       const configs = {};
       GATEWAYS.forEach((g) => {
-        g.envKeys.forEach((key) => {
+        g.publicKeys.forEach((key) => {
           configs[key] = map[key] ?? '';
         });
       });
-      setGatewayConfigs(configs);
+      setGatewayPublicConfigs(configs);
 
-      const SMTP_KEYS = [
-        'smtp_host', 'smtp_port',
-        'smtp_user_support', 'smtp_user_noreply',
-        'smtp_from_support', 'smtp_from_noreply',
-      ];
       const smtpCfg = {};
       SMTP_KEYS.forEach((key) => {
         smtpCfg[key] = map[key] ?? '';
@@ -114,8 +134,8 @@ function Settings() {
     fetchSettings();
   }, []);
 
-  const handleGatewayConfigChange = (key, value) => {
-    setGatewayConfigs((prev) => ({ ...prev, [key]: value }));
+  const handleGatewayPublicConfigChange = (key, value) => {
+    setGatewayPublicConfigs((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSmtpConfigChange = (key, value) => {
@@ -135,17 +155,28 @@ function Settings() {
         { key: 'active_gateway', value: activeGateway },
       ];
 
-      Object.entries(gatewayConfigs).forEach(([key, value]) => {
+      Object.entries(gatewayPublicConfigs).forEach(([key, value]) => {
         updates.push({ key, value });
       });
 
       Object.entries(smtpConfigs).forEach(([key, value]) => {
-        if (value) updates.push({ key, value });
+        updates.push({ key, value });
       });
+
+      // Nunca gravar chave fora da allowlist pública (segredo/identificador
+      // de gateway não passa por aqui) nem valor vazio: salvar esta tela
+      // não apaga nem sobrescreve credencial configurada no servidor.
+      const publicUpdates = updates.filter(
+        ({ key, value }) =>
+          PUBLIC_SETTING_KEYS.includes(key) &&
+          value !== null &&
+          value !== undefined &&
+          String(value).trim() !== ''
+      );
 
       const { error: err } = await supabase
         .from('app_settings')
-        .upsert(updates, { onConflict: 'key' });
+        .upsert(publicUpdates, { onConflict: 'key' });
 
       if (err) throw err;
 
@@ -237,7 +268,7 @@ function Settings() {
         </section>
 
         {/* ── Gateway Credentials ── */}
-        {selectedGateway && selectedGateway.envKeys.length > 0 && (
+        {selectedGateway && (selectedGateway.serverKeys.length > 0 || selectedGateway.publicKeys.length > 0) && (
           <section className="settings-section">
             <div className="settings-section-header">
               <h2>Credenciais — {selectedGateway.name}</h2>
@@ -247,19 +278,28 @@ function Settings() {
               <div className="settings-info-block warning">
                 <AlertTriangle size={16} />
                 <p>
-                  As credenciais são salvas no banco de dados e usadas apenas pelas Edge Functions.
-                  <strong> Nunca são expostas no frontend.</strong>
+                  As credenciais deste gateway ficam configuradas no servidor, como
+                  segredos das Edge Functions, e não são lidas nem exibidas nesta tela.
+                  Para trocar uma credencial, atualize o segredo no servidor.
+                  Salvar esta página não altera nem apaga credenciais.
                 </p>
               </div>
 
               <div className="gateway-credentials">
-                {selectedGateway.envKeys.map((key) => (
+                {selectedGateway.serverKeys.map((key) => (
+                  <div className="form-group" key={key}>
+                    <label>{formatKeyLabel(key)}</label>
+                    <div className="gateway-secret-status">Configurado no servidor</div>
+                    <small className="field-hint">{getHint(key)}</small>
+                  </div>
+                ))}
+                {selectedGateway.publicKeys.map((key) => (
                   <div className="form-group" key={key}>
                     <label>{formatKeyLabel(key)}</label>
                     <input
-                      type={key.includes('secret') || key.includes('key') ? 'password' : 'text'}
-                      value={gatewayConfigs[key] || ''}
-                      onChange={(e) => handleGatewayConfigChange(key, e.target.value)}
+                      type="text"
+                      value={gatewayPublicConfigs[key] || ''}
+                      onChange={(e) => handleGatewayPublicConfigChange(key, e.target.value)}
                       placeholder={getPlaceholder(key)}
                     />
                     <small className="field-hint">{getHint(key)}</small>
@@ -486,21 +526,8 @@ function formatKeyLabel(key) {
 
 function getPlaceholder(key) {
   const placeholders = {
-    mercadopago_public_key: 'APP_USR-...',
-    mercadopago_access_token: 'APP_USR-...',
-    mercadopago_client_id: '1234567890',
-    mercadopago_client_secret: 'xXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxX',
-    stripe_secret_key: 'sk_live_...',
-    stripe_webhook_secret: 'whsec_...',
-    asaas_api_key: '$a$...',
     asaas_env: 'sandbox ou production',
-    iopay_secret: 'Sua chave secreta',
-    iopay_email: 'seu@email.com.br',
-    iopay_seller_id: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
     iopay_env: 'sandbox ou production',
-    pagarme_api_key: 'sk_live_... ou sk_test_...',
-    pagarme_secret_key: 'sk_...',
-    pagarme_public_key: 'pk_...',
   };
   return placeholders[key] || '';
 }

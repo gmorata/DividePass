@@ -290,11 +290,15 @@ function GroupForm() {
   }, [groupId, isEditing, searchParams]);
 
   useEffect(() => {
-    supabase.from('app_settings').select('key, value').then(({ data }) => {
-      const s = {};
-      data?.forEach(d => { s[d.key] = d.value; });
-      setSettings(s);
-    });
+    supabase
+      .from('app_settings')
+      .select('key, value')
+      .in('key', ['gateway_fee_percent', 'platform_fee_percent'])
+      .then(({ data }) => {
+        const s = {};
+        data?.forEach(d => { s[d.key] = d.value; });
+        setSettings(s);
+      });
   }, []);
 
   const handleSubmit = async (e) => {

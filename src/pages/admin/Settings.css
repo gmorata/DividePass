@@ -274,3 +274,12 @@
 .gateway-credentials .form-group {
   margin-bottom: 0;
 }
+
+.gateway-secret-status {
+  padding: 0.65rem 0.85rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xs, 0.5rem);
+  background: var(--background);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
