@@ -167,6 +167,23 @@ function Groups() {
     }
   };
 
+  // Ordem manual nos slides do dashboard (menor primeiro). Coluna
+  // featured_order entra por migration; sem ela, avisa sem quebrar.
+  const handleFeaturedOrder = async (group, value) => {
+    const ordem = value === '' ? null : Math.max(1, parseInt(value, 10) || 1);
+    const { error: updateError } = await supabase
+      .from('groups').update({ featured_order: ordem }).eq('id', group.id);
+    if (updateError) {
+      const texto = `${updateError.message || ''} ${updateError.code || ''}`;
+      setError(/PGRST204|42703|featured_order/i.test(texto)
+        ? 'A coluna featured_order ainda não existe no banco. Rode featured-order-migration.sql no SQL Editor para ordenar os destaques.'
+        : updateError.message);
+      return;
+    }
+    setGroups(prev => prev.map(g => g.id === group.id ? { ...g, featured_order: ordem } : g));
+    setError('');
+  };
+
   const handleApproveGroup = async (groupId) => {
     setProcessingId(groupId);
     try {
@@ -430,12 +447,20 @@ function Groups() {
                       title={
                         full
                           ? 'Grupo lotado: o slide vai avisar que não há vaga'
-                          : 'Mostrar este grupo em destaque no slide da plataforma'
+                          : 'Mostrar nos slides e em Grupos em destaque do dashboard (escolha manual do admin)'
                       }
                     >
                       <Star size={14} />
                       {group.featured_in_slide ? 'Em destaque' : 'Destacar'}
                     </button>
+                    {group.featured_in_slide && (
+                      <label className="gc-featured-order" title="Ordem nos slides do dashboard (menor primeiro)">
+                        Ordem
+                        <input type="number" min="1" defaultValue={group.featured_order ?? ''}
+                          onBlur={(e) => handleFeaturedOrder(group, e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+                      </label>
+                    )}
                     {/* "Controlar" abre a MESMA tela que o dono do grupo usa em
                         /manage — no admin, o grupo de qualquer dono. */}
                     <Link to={`/admin/groups/${group.id}/manage`} className="group-btn manage">
@@ -457,7 +482,7 @@ function Groups() {
                   {group.featured_in_slide && full && (
                     <div className="gc-featured-warn">
                       <AlertCircle size={13} />
-                      Este grupo está lotado — o slide vai mostrar &quot;grupo lotado&quot;.
+                      Este grupo está lotado — ele aparece nos destaques do dashboard sem vaga.
                     </div>
                   )}
                 </div>
@@ -489,6 +514,16 @@ function Groups() {
       </div>
 
       {error && <div className="error-banner">{error}</div>}
+      <div className="gc-featured-summary">
+        <Star size={16} />
+        <span><strong>Destaques do dashboard (manual):</strong>{' '}
+          {groups.filter(g => g.featured_in_slide).length
+            ? groups.filter(g => g.featured_in_slide)
+                .slice().sort((a,b)=>(a.featured_order??9999)-(b.featured_order??9999))
+                .map(g => `${g.featured_order ? g.featured_order + '. ' : ''}${g.name}`).join(' · ')
+            : 'nenhum grupo marcado — os slides ficam genéricos. Use o botão Destacar no grupo que deve aparecer.'}
+        </span>
+      </div>
 
       {/* Tabs */}
       <div className="groups-tabs">

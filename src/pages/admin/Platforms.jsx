@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus, Loader2, ChevronLeft, Pencil, Trash2, Heart, Search, X,
   AlertCircle, CheckCircle, Clock, Ban, MessageSquare, Copy,
-  DollarSign, Users, TrendingUp, CreditCard, Activity, BarChart3, Gauge
+  DollarSign, Users, TrendingUp, CreditCard, Activity, BarChart3, Gauge, Star
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import GroupRules from '../../components/GroupRules';
@@ -233,6 +233,37 @@ function GroupsTab() {
     } catch (err) {
       setError(err.message);
     }
+  };
+
+  // Destaque MANUAL do dashboard: só grupos ligados aqui aparecem nos
+  // slides e em "Grupos em destaque". Ordem: featured_order (menor 1º).
+  const handleToggleFeatured = async (group) => {
+    setProcessingId(group.id);
+    const quer = !group.featured_in_slide;
+    try {
+      if (quer && group.service_id) {
+        await supabase.from('groups').update({ featured_in_slide: false }).eq('service_id', group.service_id);
+      }
+      const { error: e } = await supabase.from('groups').update({ featured_in_slide: quer }).eq('id', group.id);
+      if (e) throw e;
+      setGroups(prev => prev.map(g => g.id === group.id
+        ? { ...g, featured_in_slide: quer }
+        : (quer && g.service_id === group.service_id ? { ...g, featured_in_slide: false } : g)));
+      setError('');
+    } catch (err) { setError(err.message); } finally { setProcessingId(null); }
+  };
+  const handleFeaturedOrder = async (group, value) => {
+    const ordem = value === '' ? null : Math.max(1, parseInt(value, 10) || 1);
+    const { error: e } = await supabase.from('groups').update({ featured_order: ordem }).eq('id', group.id);
+    if (e) {
+      const t = `${e.message || ''} ${e.code || ''}`;
+      setError(/PGRST204|42703|featured_order/i.test(t)
+        ? 'A coluna featured_order ainda não existe. Rode featured-order-migration.sql no SQL Editor para ordenar.'
+        : e.message);
+      return;
+    }
+    setGroups(prev => prev.map(g => g.id === group.id ? { ...g, featured_order: ordem } : g));
+    setError('');
   };
 
   const handleCloneGroup = async (group) => {
@@ -581,6 +612,18 @@ function GroupsTab() {
                   <div className="gc-divider" />
 
                   <div className="group-card-actions">
+                    <button className={`group-btn feature ${group.featured_in_slide ? 'active' : ''}`}
+                      onClick={() => handleToggleFeatured(group)} disabled={processingId === group.id}
+                      title="Mostrar nos slides e em Grupos em destaque do dashboard (escolha manual)">
+                      <Star size={14} /> {group.featured_in_slide ? 'Em destaque' : 'Destacar'}
+                    </button>
+                    {group.featured_in_slide && (
+                      <label className="gc-featured-order" title="Ordem nos slides (menor primeiro)">Ordem
+                        <input type="number" min="1" defaultValue={group.featured_order ?? ''}
+                          onBlur={(e) => handleFeaturedOrder(group, e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+                      </label>
+                    )}
                     {/* "Controlar" abre a MESMA tela que o dono do grupo usa em
                         /manage — no admin, o grupo de qualquer dono. */}
                     <Link to={`/admin/groups/${group.id}/manage`} className="group-btn manage">
@@ -621,6 +664,15 @@ function GroupsTab() {
 
       {error && <div className="error-banner">{error}</div>}
 
+
+      <div className="gc-featured-summary"><Star size={16} /><span>
+        <strong>Destaques do dashboard (manual):</strong>{' '}
+        {groups.filter(g => g.featured_in_slide).length
+          ? groups.filter(g => g.featured_in_slide).slice()
+              .sort((a,b)=>(a.featured_order??9999)-(b.featured_order??9999))
+              .map(g => `${g.featured_order ? g.featured_order + '. ' : ''}${g.name}`).join(' · ')
+          : 'nenhum grupo marcado — slides genéricos. Abra uma plataforma e use Destacar no grupo.'}
+      </span></div>
 
       <div className="groups-tabs">
         <button className={`groups-tab ${groupTab === 'all' ? 'active' : ''}`} onClick={() => setGroupTab('all')}>

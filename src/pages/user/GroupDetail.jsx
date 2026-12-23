@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, Shield, Users, ChevronDown, ChevronUp, Star, AlertCircle, CheckCircle2, Clock, CreditCard, Share2, Check, PackageX } from 'lucide-react';
+import { ArrowLeft, Loader2, Shield, Users, ChevronDown, ChevronUp, Star, AlertCircle, CheckCircle2, Clock, CreditCard, Share2, Check, PackageX, PlayCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { logPlatformEvent } from '../../lib/platformEventLogger';
 import GroupTags from '../../components/GroupTags';
+import ServiceLogo from '../../components/ServiceLogo';
 import GroupRules from '../../components/GroupRules';
 import { groupPeriodLabel, groupPriceSuffix } from '../../lib/subscriptionCycles';
 import { grupoEsgotado, grupoDesativado, grupoIndisponivel, statusGrupoLabel } from '../../lib/groupEstado';
@@ -23,11 +24,12 @@ function GroupDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [shareCopied, setShareCopied] = useState(false);
-  const [openSections, setOpenSections] = useState({
-    about: true,
-    loyalty: false,
-    members: true,
-    faq: true,
+  // Mobile: sem textão — seções longas nascem colapsadas ("Ver mais
+  // detalhes"); desktop mantém tudo aberto. Primeira tela mobile fica
+  // nítida: preço, selos, resumo curto e CTA fixo.
+  const [openSections, setOpenSections] = useState(() => {
+    const mobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
+    return { how: !mobile, about: !mobile, loyalty: false, members: !mobile, faq: !mobile };
   });
 
   useEffect(() => {
@@ -116,7 +118,7 @@ function GroupDetail() {
   if (error) {
     return (
       <div className="fade-in group-detail-page">
-        <button onClick={() => navigate(-1)} className="back-btn">
+        <button onClick={() => navigate(-1)} className="back-btn gd-back-btn">
           <ArrowLeft size={18} /> Voltar
         </button>
         <div className="empty-state">
@@ -177,28 +179,49 @@ function GroupDetail() {
     }
   };
 
+  const ctaButton = hasActiveSubscription ? (
+    <Link to={`/dashboard/credentials/${service?.slug || service?.id}`} className="btn btn-primary gd-cta-btn">
+      <CheckCircle2 size={18} /> Acessar Credenciais
+    </Link>
+  ) : isMember ? (
+    <button type="button" onClick={handleCheckoutClick} className="btn btn-primary gd-cta-btn">
+      <CreditCard size={18} /> Continuar Assinatura
+    </button>
+  ) : esgotado ? (
+    <button className="btn btn-outline gd-cta-btn" disabled>
+      <PackageX size={18} /> {grupoDesativado(group) ? 'Esgotado — indisponível' : 'Esgotado — sem estoque'}
+    </button>
+  ) : isFull ? (
+    <button className="btn btn-outline gd-cta-btn" disabled>Esgotado</button>
+  ) : awaitingApproval ? (
+    <button className="btn btn-outline gd-cta-btn" disabled>Aguardando aprovação</button>
+  ) : (
+    <button type="button" onClick={handleCheckoutClick} className="btn btn-primary gd-cta-btn">
+      Entrar no Grupo — R$ {price.toFixed(2).replace('.', ',')}
+    </button>
+  );
+
   return (
     <div className="fade-in group-detail-page">
-      <button onClick={() => navigate(-1)} className="back-btn">
+      <button onClick={() => navigate(-1)} className="back-btn gd-back-btn">
         <ArrowLeft size={18} /> Voltar
       </button>
 
       {/* Header */}
       <div className={`gd-header ${indisponivel ? 'gd-header-indisponivel' : ''}`}>
-        <div className="gd-header-service" style={{ backgroundColor: service?.color }}>
-          {service?.icon_url ? (
-            <img src={service.icon_url} alt={service.name} className="gd-service-logo" />
-          ) : (
-            <span className="gd-service-icon-text">{service?.icon || service?.name?.[0]}</span>
-          )}
-        </div>
+        {/* Logo real da plataforma (icon_url do serviço); inicial só como
+            fallback elegante se não houver logo ou a imagem falhar. */}
+        <ServiceLogo service={service} className="gd-header-service" />
         <div className="gd-header-info">
           <h1>{group?.name || service?.name}</h1>
           <p className="gd-header-sub">{service?.full_name || service?.name}</p>
+          {/* Todos os selos numa faixa só: no mobile, uma linha sem
+              quebrar (scroll horizontal discreto se não couber). */}
+          <div className="gd-tags-row">
           <div className="gd-header-tags">
             {group?.verified && (
               <span className="gd-badge verified" title="A equipe DividePass conferiu este grupo. Compra mais segura.">
-                <Shield size={12} /> Verificado pela DividePass
+                <Shield size={12} /> <span className="gd-badge-full">Verificado pela DividePass</span><span className="gd-badge-short">Verificado</span>
               </span>
             )}
             {group?.approval_status === 'pending' && (
@@ -213,14 +236,15 @@ function GroupDetail() {
             </span>
             <span className="gd-badge spots">
               <Users size={12} />{' '}
-              {spots === Infinity
-                ? 'Vagas ilimitadas'
-                : spots > 0
+              {spots === Infinity ? (
+                <><span className="gd-badge-full">Vagas ilimitadas</span><span className="gd-badge-short">Ilimitadas</span></>
+              ) : spots > 0
                   ? `${spots} vaga${spots > 1 ? 's' : ''}`
                   : 'Lotado'}
             </span>
           </div>
-          <GroupTags group={group} showVerified={false} className="gd-group-tags" />
+          <GroupTags group={group} showVerified={false} size="sm" className="gd-group-tags" />
+          </div>
         </div>
         <div className="gd-header-price">
           <span className="gd-price-value">R$ {price.toFixed(2).replace('.', ',')}</span>
@@ -228,45 +252,23 @@ function GroupDetail() {
         </div>
       </div>
 
-      {/* CTA Button */}
-      <div className="gd-cta">
-        {hasActiveSubscription ? (
-          <Link to={`/dashboard/credentials/${service?.slug || service?.id}`} className="btn btn-primary gd-cta-btn">
-            <CheckCircle2 size={18} /> Acessar Credenciais
-          </Link>
-        ) : isMember ? (
-          <button type="button" onClick={handleCheckoutClick} className="btn btn-primary gd-cta-btn">
-            <CreditCard size={18} /> Continuar Assinatura
-          </button>
-        ) : esgotado ? (
-          <button className="btn btn-outline gd-cta-btn" disabled>
-            <PackageX size={18} />
-            {grupoDesativado(group) ? 'Esgotado — indisponível' : 'Esgotado — sem estoque'}
-          </button>
-        ) : isFull ? (
-          <button className="btn btn-outline gd-cta-btn" disabled>
-            Grupo Lotado
-          </button>
-        ) : awaitingApproval ? (
-          <button className="btn btn-outline gd-cta-btn" disabled>
-            Aguardando aprovação
-          </button>
-        ) : (
-          <button type="button" onClick={handleCheckoutClick} className="btn btn-primary gd-cta-btn">
-            Entrar no Grupo
-          </button>
-        )}
-
-        <button className="btn btn-outline gd-share-btn" onClick={handleShareGroup}>
-          {shareCopied ? <Check size={18} /> : <Share2 size={18} />}
-          {shareCopied ? 'Link copiado' : 'Compartilhar grupo'}
-        </button>
+      {/* Resumo curto — só mobile, primeira tela sem textão */}
+      <div className="gd-mobile-summary">
+        <p><strong>{content.info.headline}.</strong> {content.delivery}</p>
+        {content.mode === 'individual' && <p className="gd-mobile-summary-note">{COMPRA_DEFINITIVA.titulo}. Sem garantia de funcionamento/uso.</p>}
+        <span className="gd-scroll-hint">Role para ver detalhes <ChevronDown size={14} /></span>
       </div>
 
+      <div className="gd-layout">
+      <div className="gd-main">
       {/* Como funciona: tipo de acesso, o que recebe, prazo e vídeo */}
       <div className="gd-section">
-        <div className="gd-section-body">
+        <button className="gd-section-header" onClick={() => toggleSection('how')} aria-expanded={openSections.how}>
           <h2>Como funciona</h2>
+          <span className="gd-section-toggle">{openSections.how ? 'Mostrar menos' : 'Ver mais detalhes'} {openSections.how ? <ChevronUp size={20} /> : <ChevronDown size={20} />}</span>
+        </button>
+        {openSections.how && (
+        <div className="gd-section-body">
           <p><strong>{content.info.headline}.</strong> {content.info.whatYouGet}</p>
           <ol className="gd-steps">
             {(content.info.steps || []).map((step, i) => (
@@ -297,14 +299,22 @@ function GroupDetail() {
           {embed?.type === 'video' && (
             <div className="gd-video"><video src={embed.src} controls preload="metadata" /></div>
           )}
+          {!embed && (
+            <div className="gd-video gd-video-placeholder" aria-label="Vídeo demonstrativo em breve">
+              <PlayCircle size={44} />
+              <strong>Veja como funciona</strong>
+              <span>Vídeo demonstrativo em breve — o passo a passo acima já mostra como você recebe e usa.</span>
+            </div>
+          )}
         </div>
+        )}
       </div>
 
       {/* About the Group */}
       <div className="gd-section">
-        <button className="gd-section-header" onClick={() => toggleSection('about')}>
+        <button className="gd-section-header" onClick={() => toggleSection('about')} aria-expanded={openSections.about}>
           <h2>Sobre o grupo</h2>
-          {openSections.about ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+          <span className="gd-section-toggle">{openSections.about ? 'Mostrar menos' : 'Ver mais detalhes'} {openSections.about ? <ChevronUp size={20} /> : <ChevronDown size={20} />}</span>
         </button>
         {openSections.about && (
           <div className="gd-section-body">
@@ -354,9 +364,9 @@ function GroupDetail() {
 
       {/* Members Section */}
       <div className="gd-section">
-        <button className="gd-section-header" onClick={() => toggleSection('members')}>
+        <button className="gd-section-header" onClick={() => toggleSection('members')} aria-expanded={openSections.members}>
           <h2>Quem faz parte</h2>
-          {openSections.members ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+          <span className="gd-section-toggle">{openSections.members ? 'Mostrar menos' : 'Ver mais detalhes'} {openSections.members ? <ChevronUp size={20} /> : <ChevronDown size={20} />}</span>
         </button>
         {openSections.members && (
           <div className="gd-section-body">
@@ -407,9 +417,9 @@ function GroupDetail() {
 
       {/* FAQ Section */}
       <div className="gd-section">
-        <button className="gd-section-header" onClick={() => toggleSection('faq')}>
+        <button className="gd-section-header" onClick={() => toggleSection('faq')} aria-expanded={openSections.faq}>
           <h2>Dúvidas frequentes</h2>
-          {openSections.faq ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+          <span className="gd-section-toggle">{openSections.faq ? 'Mostrar menos' : 'Ver mais detalhes'} {openSections.faq ? <ChevronUp size={20} /> : <ChevronDown size={20} />}</span>
         </button>
         {openSections.faq && (
           <div className="gd-section-body">
@@ -422,31 +432,37 @@ function GroupDetail() {
         )}
       </div>
 
-      {/* Bottom CTA */}
-      <div className="gd-bottom-cta">
-        {hasActiveSubscription ? (
-          <Link to={`/dashboard/credentials/${service?.slug || service?.id}`} className="btn btn-primary gd-cta-btn">
-            Acessar Credenciais
-          </Link>
-        ) : isMember ? (
-          <Link to={`/dashboard/checkout/${group?.slug || group?.id}`} className="btn btn-primary gd-cta-btn">
-            Continuar Assinatura
-          </Link>
-        ) : isFull ? (
-          <button className="btn btn-outline gd-cta-btn" disabled>Grupo Lotado</button>
-        ) : esgotado ? (
-          <button className="btn btn-outline gd-cta-btn" disabled>
-            Esgotado — sem estoque
+      </div>{/* /gd-main */}
+
+      <aside className="gd-aside">
+        <div className="gd-buy-card">
+          <span className="gd-buy-label">{content.mode === 'individual' ? 'Acesso individual — credencial só sua' : 'Vaga no grupo compartilhado'}</span>
+          <div className="gd-buy-price">R$ {price.toFixed(2).replace('.', ',')}<span>{groupPriceSuffix(group)}</span></div>
+          <div className="gd-trust-badges gd-buy-badges">
+            {(content.info.badges || []).map((badge) => (
+              <span key={badge} className="gd-trust-badge"><CheckCircle2 size={14} /> {badge}</span>
+            ))}
+          </div>
+          <p className="gd-buy-delivery"><Clock size={15} /> {content.delivery}</p>
+          {ctaButton}
+          <button className="btn btn-outline gd-share-btn" onClick={handleShareGroup}>
+            {shareCopied ? <Check size={18} /> : <Share2 size={18} />}
+            {shareCopied ? 'Link copiado' : 'Compartilhar grupo'}
           </button>
-        ) : awaitingApproval ? (
-          <button className="btn btn-outline gd-cta-btn" disabled>
-            Aguardando aprovação da equipe
-          </button>
-        ) : (
-          <Link to={`/dashboard/checkout/${group?.slug || group?.id}`} className="btn btn-primary gd-cta-btn">
-            Entrar no Grupo — R$ {price.toFixed(2).replace('.', ',')} / {groupPeriodLabel(group)}
-          </Link>
-        )}
+          {content.mode === 'individual' && (
+            <p className="gd-buy-note">{COMPRA_DEFINITIVA.titulo}. Sem garantia de funcionamento/uso — confira serviço, plano e período antes de concluir.</p>
+          )}
+          <p className="gd-buy-secure"><Shield size={14} /> Pagamento no Pix ou cartão, entrega pelo painel DividePass.</p>
+        </div>
+      </aside>
+      </div>{/* /gd-layout */}
+
+      <div className="gd-mobile-cta">
+        <div className="gd-mobile-price">
+          <strong>R$ {price.toFixed(2).replace('.', ',')}</strong>
+          <span>{groupPriceSuffix(group)}</span>
+        </div>
+        {ctaButton}
       </div>
     </div>
   );

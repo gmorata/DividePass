@@ -26,9 +26,10 @@ export default function ServicesCarousel({ services, groups, basePath = '/' }) {
           const maxSize = g.max_size || s.max_group_size || 0;
           return acc + (maxSize > 0 ? Math.max(0, maxSize - activeMembers) : 0);
         }, 0);
-        return { ...s, totalGroups, totalSpots };
+        const ordem = Math.min(...serviceGroups.map(g => g.featured_order ?? 9999));
+        return { ...s, totalGroups, totalSpots, ordem };
       })
-      .sort((a, b) => b.totalGroups - a.totalGroups);
+      .sort((a, b) => (a.ordem - b.ordem) || (b.totalGroups - a.totalGroups));
   }, [groups, services]);
 
   const totalPages = Math.ceil(servicesWithGroups.length / CAROUSEL_SIZE);

@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { Sparkles, ArrowRight, Target, Users, Tag } from 'lucide-react';
 import { categoryLabel } from '../lib/onboardingQuestions';
 import { fmtBRL } from '../lib/dashboardInsights';
+import { featuredGroups } from '../lib/featuredGroups';
 import './dashboard-insights.css';
 
 /**
  * Hero da Visão Geral — a PRIMEIRA coisa que a pessoa vê ao entrar no
  * dashboard, já direcionada para o que ela disse que interessa.
  *
- * O recorte vem do ONBOARDING: as plataformas que a pessoa marcou em
+ * Os slides vêm da escolha MANUAL do admin (featured_in_slide). Recorte antigo do onboarding: as plataformas que a pessoa marcou em
  * "Quais destas plataformas você tem interesse de entrar em grupos?" ficam
  * no topo, com o melhor preço disponível na DividePass. Quando não há
  * resposta de onboarding (conta antiga, onboarding pulado), o hero cai no
@@ -27,84 +28,27 @@ export default function DashboardHero({
 }) {
   const dados = useMemo(() => {
     const porId = new Map(services.map((s) => [s.id, s]));
-
-    const gruposPorServico = new Map();
-    groups.forEach((group) => {
-      if (!group?.service_id) return;
-      const atual = gruposPorServico.get(group.service_id) || { grupos: [], membros: 0 };
-      atual.grupos.push(group);
-      atual.membros += (group.members || []).filter(
-        (m) => m.status === 'active' || m.status === 'pending'
-      ).length;
-      gruposPorServico.set(group.service_id, atual);
-    });
-
-    const precoDe = (serviceId) => {
-      const info = gruposPorServico.get(serviceId);
-      if (!info) return 0;
-      const precos = info.grupos
-        .map((g) => Number(g.price_per_slot))
-        .filter((p) => Number.isFinite(p) && p > 0);
-      return precos.length ? Math.min(...precos) : 0;
-    };
-
-    // Candidatos: as plataformas do onboarding que existem no catálogo.
-    const candidatos = [];
-    (interests || []).forEach((item) => {
-      if (!item?.serviceId) return;
-      const service = porId.get(item.serviceId);
-      if (!service) return;
-      const info = gruposPorServico.get(item.serviceId);
-      candidatos.push({
-        service,
-        kind: item.kind,
-        temGrupo: !!info,
-        grupos: info?.grupos.length || 0,
-        membros: info?.membros || 0,
-        preco: precoDe(item.serviceId),
-        // 'current' (uso hoje) pesa mais que 'interested' (tenho interesse)
-        peso: (item.kind === 'current' ? 10 : 6) + (info ? 3 : 0),
-      });
-    });
-
-    candidatos.sort((a, b) => {
-      if (b.peso !== a.peso) return b.peso - a.peso;
-      if (b.grupos !== a.grupos) return b.grupos - a.grupos;
-      if (a.preco && b.preco) return a.preco - b.preco;
-      return 0;
-    });
-
-    // Sem onboarding (ou sem serviço mapeado): o mais popular do catálogo.
-    const fallback = services
-      .map((service) => {
-        const info = gruposPorServico.get(service.id);
-        if (!info || !info.grupos.length) return null;
+    // Slides SÓ com grupos que o admin escolheu manualmente
+    // (featured_in_slide). Sem nenhum marcado: hero genérico elegante,
+    // nenhum grupo desconhecido entra automaticamente.
+    const slides = featuredGroups(groups)
+      .map((group) => {
+        const service = porId.get(group.service_id) || group.service;
+        if (!service) return null;
+        const membros = (group.members || []).filter(
+          (m) => m.status === 'active' || m.status === 'pending'
+        ).length;
         return {
           service,
-          kind: null,
-          temGrupo: true,
-          grupos: info.grupos.length,
-          membros: info.membros,
-          preco: precoDe(service.id),
-          peso: 1,
+          group,
+          kind: 'featured',
+          grupos: 1,
+          membros,
+          preco: Number(group.price_per_slot) || 0,
         };
       })
       .filter(Boolean)
-      .sort((a, b) => b.grupos - a.grupos || b.membros - a.membros)[0];
-
-    const destaque = candidatos.find((c) => c.temGrupo) || candidatos[0] || fallback || null;
-
-    /* SLIDES: as plataformas do onboarding que TÊM grupo (com preço) são
-       as que o slide mostra — cada uma com o seu número. Se a pessoa não
-       marcou nada (ou o onboarding está incompleto), o slide usa as
-       plataformas mais usadas do catálogo, para nunca ficar vazio. */
-    const slides = candidatos
-      .filter((c) => c.temGrupo && c.preco > 0)
-      .slice(0, 5);
-    if (!slides.length && fallback) slides.push(fallback);
-    if (!slides.length && destaque) slides.push(destaque);
-
-    // Categorias que a pessoa marcou (viram as "chips" do herói).
+      .slice(0, 6);
     const chips = [];
     const vistas = new Set();
     (interests || []).forEach((item) => {
@@ -113,10 +57,9 @@ export default function DashboardHero({
       const label = categoryLabel(service.category);
       if (vistas.has(label)) return;
       vistas.add(label);
-      chips.push({ label, on: service.id === destaque?.service?.id });
+      chips.push({ label, on: false });
     });
-
-    return { destaque, chips, gruposPorServico, slides };
+    return { chips, slides };
   }, [services, groups, interests]);
 
   const { chips, slides } = dados;
@@ -135,22 +78,33 @@ export default function DashboardHero({
 
   const atual = slides?.[index] || slides?.[0] || null;
 
-  if (!atual) return null;
+  if (!atual) {
+    return (
+      <section className="dash-hero">
+        <div className="dash-hero-inner">
+          <div>
+            <span className="dash-hero-eyebrow"><Sparkles size={13} /> DividePass</span>
+            <h1 className="dash-hero-title">Olá, {firstName}! 👋</h1>
+            <h2 className="dash-hero-pick">Assinaturas <em>por menos</em></h2>
+            <p className="dash-hero-text">Explore o catálogo e entre em um grupo para dividir o custo da sua assinatura.</p>
+            <div className="dash-hero-actions">
+              <Link to="/dashboard/catalog" className="dash-hero-btn">Ver catálogo <ArrowRight size={15} /></Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const { service } = atual;
   const oficial = Number(service.official_price) || 0;
   const preco = atual.preco || 0;
   const desconto = oficial > 0 && preco > 0 ? Math.round(((oficial - preco) / oficial) * 100) : 0;
-  const href = `/dashboard/catalog/${service.slug || service.id}`;
+  const href = atual.group ? `/dashboard/groups/${atual.group.slug || atual.group.id}` : `/dashboard/catalog/${service.slug || service.id}`;
   const vemDoOnboarding = !!atual.kind;
 
   /* O selo do slide diz o motivo de ele estar ali. */
-  const eyebrow =
-    atual.kind === 'current'
-      ? 'Você já usa'
-      : vemDoOnboarding
-        ? 'Escolhido para você'
-        : 'Mais procurado agora';
+  const eyebrow = 'Grupo em destaque';
 
   return (
     <section
@@ -190,9 +144,7 @@ export default function DashboardHero({
           </h2>
 
           <p className="dash-hero-text">
-            {vemDoOnboarding
-              ? `Você marcou esta plataforma. ${atual.grupos} ${atual.grupos === 1 ? 'grupo aberto' : 'grupos abertos'} agora.`
-              : `A plataforma com mais grupos abertos. ${atual.grupos} ${atual.grupos === 1 ? 'grupo' : 'grupos'} para entrar.`}
+            {atual.group?.name || 'Grupo escolhido pela equipe DividePass.'}
           </p>
 
           {chips.length > 0 && (
@@ -268,7 +220,7 @@ export default function DashboardHero({
         <div className="dash-hero-dots" role="tablist" aria-label="Plataformas em destaque">
           {slides.map((slide, i) => (
             <button
-              key={slide.service.id}
+              key={slide.group?.id || slide.service.id}
               type="button"
               className={`dash-hero-dot ${i === index ? 'active' : ''}`}
               aria-label={slide.service.name}

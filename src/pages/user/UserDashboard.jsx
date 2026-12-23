@@ -19,6 +19,7 @@ import WhatsAppGroupCard from '../../components/WhatsAppGroupCard';
 import CreateGroupCta from '../../components/CreateGroupCta';
 import WhatsAppIcon from '../../components/WhatsAppIcon';
 import DashboardHero from '../../components/DashboardHero';
+import { featuredGroups } from '../../lib/featuredGroups';
 import TopSellingServices from '../../components/TopSellingServices';
 import RecentSubscribers from '../../components/RecentSubscribers';
 import StorefrontRows from '../../components/StorefrontRows';
@@ -737,8 +738,9 @@ function UserDashboard() {
         </div>
       </section>
 
-      {/* GRUPOS EM DESTAQUE — o carrossel de serviços com grupos abertos. */}
-      {groups.length > 0 && (
+      {/* GRUPOS EM DESTAQUE — só os que o admin escolheu manualmente
+          (featured_in_slide). Sem nenhum marcado, a seção some. */}
+      {featuredGroups(groups).length > 0 && (
         <section className="home-featured" aria-label="Grupos em destaque">
           <div className="home-section-head">
             <h2>Grupos em destaque</h2>
@@ -746,7 +748,7 @@ function UserDashboard() {
               Ver todos <ArrowRight size={14} />
             </Link>
           </div>
-          <ServicesCarousel services={streamingServices} groups={groups} basePath="/dashboard/catalog/" />
+          <ServicesCarousel services={streamingServices} groups={featuredGroups(groups)} basePath="/dashboard/catalog/" />
         </section>
       )}
 
