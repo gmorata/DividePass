@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Wallet as WalletIcon, ArrowDownLeft, ArrowUpRight, Loader2, X, CheckCircle,
-  DollarSign, TrendingUp, Banknote, CreditCard, Info
+  DollarSign, TrendingUp, Banknote, CreditCard, Info, Clock
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { solicitarSaque } from '../../lib/walletApi';
 import { useAuth } from '../../hooks/useAuth';
 import './Wallet.css';
 
 function Wallet() {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [balance, setBalance] = useState(0);
   const [totalReceived, setTotalReceived] = useState(0);
@@ -43,19 +46,33 @@ function Wallet() {
         setLoading(true);
 
         const [balanceRes, transactionsRes, withdrawalsRes] = await Promise.all([
-          supabase.from('wallets').select('balance').eq('user_id', user.id).maybeSingle(),
+          supabase.from('user_wallets').select('balance').eq('user_id', user.id).maybeSingle(),
           supabase.from('wallet_transactions').select('*, group:group_id (name, service:service_id (name, color))').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
-          supabase.from('wallet_withdrawals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+          // wallet_withdrawals nao tem created_at em producao: o pedido e
+          // datado por requested_at.
+          supabase.from('wallet_withdrawals').select('*').eq('user_id', user.id).order('requested_at', { ascending: false }),
         ]);
 
         if (balanceRes.data) {
           setBalance(parseFloat(balanceRes.data.balance) || 0);
         }
 
-        const txData = transactionsRes.data || [];
+        /* Taxa de adesão é receita da plataforma: ela nunca aparece na
+           carteira do cliente. Créditos antigos (de antes da regra "só
+           assinatura líquida") continuam no banco para auditoria, mas ficam
+           fora da lista e dos totais. */
+        const isEntranceFee = (tx) =>
+          /taxa de ades[aã]o|entrance fee/i.test(tx?.description || '');
+
+        const txData = (transactionsRes.data || []).filter((tx) => !isEntranceFee(tx));
         setTransactions(txData);
 
-        const received = txData.filter(t => t.type === 'credit').reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+        // "Total recebido" conta só o que JÁ FOI LIBERADO (créditos concluídos).
+        // O que está em retenção (status 'pending') aparece na lista com a
+        // previsão de liberação, mas não entra no saldo — o saldo vem do banco.
+        const received = txData
+          .filter(t => t.type === 'credit' && t.status !== 'pending')
+          .reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
         const withdrawnData = withdrawalsRes.data || [];
         const withdrawn = withdrawnData.filter(w => w.status !== 'cancelled').reduce((s, w) => s + (parseFloat(w.amount) || 0), 0);
 
@@ -63,7 +80,8 @@ function Wallet() {
         setTotalWithdrawn(withdrawn);
         setWithdrawals(withdrawnData);
       } catch (err) {
-        setError(err.message);
+        console.error('Erro ao carregar carteira:', err);
+        setError('Não foi possível carregar sua carteira. Tente novamente.');
       } finally {
         setLoading(false);
       }
@@ -84,29 +102,30 @@ function Wallet() {
     setSubmitting(true);
     setError('');
     try {
-      const payload = {
-        user_id: user.id,
+      const resultado = await solicitarSaque({
         amount,
-        payment_method: withdrawMethod,
-        status: 'pending',
-      };
+        paymentMethod: withdrawMethod,
+        pixKey: withdrawMethod === 'pix' ? pixKey : null,
+        pixType: withdrawMethod === 'pix' ? pixType : null,
+        bankName: withdrawMethod === 'pix' ? null : bankName,
+        bankAgency: withdrawMethod === 'pix' ? null : bankAgency,
+        bankAccount: withdrawMethod === 'pix' ? null : bankAccount,
+        bankHolder: withdrawMethod === 'pix' ? null : bankHolder,
+      });
 
-      if (withdrawMethod === 'pix') {
-        payload.pix_key = pixKey;
-        payload.pix_type = pixType;
-      } else {
-        payload.bank_name = bankName;
-        payload.bank_agency = bankAgency;
-        payload.bank_account = bankAccount;
-        payload.bank_holder = bankHolder;
+      if (!resultado.ok) throw new Error(resultado.error);
+
+      // O saldo e o servidor que manda: recarrega em vez de estimar na tela.
+      const [saldoRes, saquesRes] = await Promise.all([
+        supabase.from('user_wallets').select('balance').eq('user_id', user.id).maybeSingle(),
+        supabase.from('wallet_withdrawals').select('*').eq('user_id', user.id).order('requested_at', { ascending: false }),
+      ]);
+      if (saldoRes.data) setBalance(parseFloat(saldoRes.data.balance) || 0);
+      if (saquesRes.data) {
+        setWithdrawals(saquesRes.data);
+        setTotalWithdrawn(saquesRes.data.filter(w => w.status !== 'cancelled').reduce((s, w) => s + (parseFloat(w.amount) || 0), 0));
       }
 
-      const { error: insertError } = await supabase.from('wallet_withdrawals').insert(payload);
-      if (insertError) throw insertError;
-
-      setBalance(prev => prev - amount);
-      setTotalWithdrawn(prev => prev + amount);
-      setWithdrawals(prev => [{ ...payload, created_at: new Date().toISOString(), id: 'temp' }, ...prev]);
       setShowWithdrawForm(false);
       setWithdrawAmount('');
       setPixKey('');
@@ -116,7 +135,8 @@ function Wallet() {
       setBankHolder('');
       setToast('Solicitação de saque enviada com sucesso!');
     } catch (err) {
-      setError(err.message);
+      console.error('Erro ao solicitar saque:', err);
+      setError('Não foi possível processar sua solicitação. Tente novamente.');
     } finally {
       setSubmitting(false);
     }
@@ -128,6 +148,22 @@ function Wallet() {
       day: '2-digit', month: '2-digit', year: '2-digit',
       hour: '2-digit', minute: '2-digit',
     });
+  };
+
+  const getFriendlyDescription = (tx) => {
+    const desc = (tx.description || '').toLowerCase();
+    const serviceName = tx.group?.service?.name;
+    if (desc.includes('assinatura') || desc.includes('subscription')) {
+      return serviceName ? `Pagamento de assinatura · ${serviceName}` : 'Pagamento de assinatura';
+    }
+    if (desc.includes('taxa') && desc.includes('adesão') || desc.includes('adesao')) {
+      return serviceName ? `Taxa de adesão · ${serviceName}` : 'Taxa de adesão';
+    }
+    if (desc.includes('iopay')) {
+      // strip "iopay" suffix for cleaner display
+      return (tx.description || 'Transação').replace(/\s*[-–]\s*iopay\s*$/i, '').trim();
+    }
+    return tx.description || (tx.type === 'credit' ? 'Recebimento' : 'Transação');
   };
 
   const formatCurrency = (value) => {
@@ -154,6 +190,17 @@ function Wallet() {
     return map[status] || status;
   };
 
+  // Em producao os dados do PIX/banco ficam em payment_details (as colunas
+  // pix_key/bank_* so passam a existir depois da migration). Le os dois.
+  const withdrawalDetails = (w) => {
+    let extra = {};
+    try { extra = JSON.parse(w.payment_details || '{}'); } catch { extra = {}; }
+    return {
+      pixKey: w.pix_key || extra.pix_key || '',
+      bankName: w.bank_name || extra.bank_name || '',
+    };
+  };
+
   if (loading) {
     return (
       <div className="loading-state">
@@ -174,8 +221,15 @@ function Wallet() {
       )}
 
       <div className="page-header">
-        <h1>Carteira 💰</h1>
-        <p>Gerencie seus ganhos e solicite saques.</p>
+        <div className="page-header-row">
+          <div>
+            <h1>Carteira</h1>
+            <p>Gerencie seus ganhos e solicite saques.</p>
+          </div>
+          <button className="btn btn-outline" onClick={() => navigate('/dashboard/my-cards')}>
+            <CreditCard size={16} /> Meus Cartões
+          </button>
+        </div>
       </div>
 
       {error && <div className="error-banner">{error}</div>}
@@ -230,14 +284,27 @@ function Wallet() {
                   {tx.type === 'credit' ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}
                 </div>
                 <div className="wallet-tx-info">
-                  <strong>{tx.description || (tx.type === 'credit' ? 'Recebimento' : 'Saque')}</strong>
-                  <span>{tx.group?.name || 'Grupo'} {tx.group?.service?.name ? `· ${tx.group.service.name}` : ''}</span>
+                  <strong>{getFriendlyDescription(tx)}</strong>
+                  {/* Detalhe humano do repasse: quem pagou + período do ciclo.
+                      Sem isso (linhas antigas), cai no nome do grupo. */}
+                  {(tx.detail || tx.group?.name) && (
+                    <span>{tx.detail || tx.group?.name}</span>
+                  )}
+                  {tx.type === 'credit' && tx.status === 'pending' && tx.release_at && (
+                    <span className="wallet-tx-release">
+                      <Clock size={12} /> Previsão de liberação: {formatDate(tx.release_at)}
+                    </span>
+                  )}
                 </div>
                 <div className="wallet-tx-amounts">
                   <span className={`wallet-tx-amount ${tx.type === 'credit' ? 'positive' : 'negative'}`}>
                     {tx.type === 'credit' ? '+' : '-'} {formatCurrency(tx.amount)}
                   </span>
-                  <span className="wallet-tx-date">{formatDate(tx.created_at)}</span>
+                  {tx.type === 'credit' && tx.status === 'pending' ? (
+                    <span className="status-badge pendente">Pendente</span>
+                  ) : (
+                    <span className="wallet-tx-date">{formatDate(tx.created_at)}</span>
+                  )}
                 </div>
               </div>
             ))}
@@ -254,14 +321,19 @@ function Wallet() {
           </div>
         ) : (
           <div className="wallet-tx-list">
-            {withdrawals.map(w => (
+            {withdrawals.map(w => {
+              const dados = withdrawalDetails(w);
+              return (
               <div key={w.id} className="wallet-tx-row">
                 <div className="wallet-tx-icon debit">
                   <ArrowUpRight size={16} />
                 </div>
                 <div className="wallet-tx-info">
                   <strong>Saque via {w.payment_method === 'pix' ? 'PIX' : 'Transferência Bancária'}</strong>
-                  <span>{w.payment_method === 'pix' ? w.pix_key : w.bank_name}</span>
+                  <span>
+                    {(w.payment_method === 'pix' ? dados.pixKey : dados.bankName) || 'Sem dados informados'}
+                    {w.requested_at ? ` · ${formatDate(w.requested_at)}` : ''}
+                  </span>
                 </div>
                 <div className="wallet-tx-amounts">
                   <span className="wallet-tx-amount negative">- {formatCurrency(w.amount)}</span>
@@ -270,7 +342,8 @@ function Wallet() {
                   </span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

@@ -461,9 +461,49 @@
   border-radius: 0.5rem;
 }
 
-.group-card-actions {
+/* Aviso do grupo em destaque que já está lotado. */
+.gc-featured-warn {
   display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: #B45309;
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 0.5rem;
+}
+
+.group-card-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+/* Destaque no slide da plataforma — o botão que escolhe qual grupo aparece
+   primeiro na página pública da plataforma. */
+.group-btn.feature {
+  grid-column: 1 / -1;
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #F59E0B;
+}
+
+.group-btn.feature:hover {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: #F59E0B;
+  color: #F59E0B;
+}
+
+.group-btn.feature.active {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: #F59E0B;
+  color: #F59E0B;
+}
+
+.group-btn.feature:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .group-btn {
@@ -489,10 +529,48 @@
   color: var(--secondary);
 }
 
+/* "Controlar" — a mesma tela de /manage que o dono do grupo usa. Fica com a
+   cor da marca para o admin achar rápido. */
+.group-btn.manage {
+  color: var(--primary);
+  border-color: rgba(99, 102, 241, 0.35);
+  background: rgba(99, 102, 241, 0.08);
+}
+
+.group-btn.manage:hover {
+  background: rgba(99, 102, 241, 0.16);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 .group-btn.delete:hover {
   background: rgba(239, 68, 68, 0.1);
   border-color: rgba(239, 68, 68, 0.2);
   color: #EF4444;
+}
+
+.group-btn.clone {
+  color: #0EA5E9;
+  border-color: rgba(14, 165, 233, 0.35);
+  background: rgba(14, 165, 233, 0.08);
+}
+
+.group-btn.clone:hover {
+  background: rgba(14, 165, 233, 0.16);
+  border-color: #0EA5E9;
+  color: #0EA5E9;
+}
+
+/* Em tela estreita os três botões encolhem demais: viram duas colunas e o
+   "Controlar" ocupa a linha inteira. */
+@media (max-width: 520px) {
+  .group-card-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .group-card-actions .group-btn.manage {
+    grid-column: 1 / -1;
+  }
 }
 
 .empty-groups {
@@ -508,6 +586,110 @@
 .btn-sm {
   padding: 0.5rem 0.75rem;
   font-size: 0.8rem;
+}
+
+/* New Card Styles (gc-*) */
+.gc-top {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.gc-photo {
+  width: 70px;
+  height: 70px;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid var(--border);
+}
+
+.gc-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gc-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.gc-photo-placeholder img {
+  width: 60%;
+  height: 60%;
+  object-fit: contain;
+}
+
+.gc-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.gc-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.gc-name-row h4 {
+  font-size: 1rem;
+  color: var(--text);
+  margin: 0;
+}
+
+.gc-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.gc-members {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.gc-vagas {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--success);
+  text-transform: uppercase;
+}
+
+.gc-vagas.full {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--error);
+}
+
+.gc-ref {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(79, 70, 229, 0.1);
+  color: var(--primary);
+  font-family: monospace;
+}
+
+.gc-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0.85rem 0;
+  opacity: 0.5;
+}
+
+.gc-verified {
+  color: #0EA5E9;
+  flex-shrink: 0;
 }
 
 @media (max-width: 768px) {
@@ -558,3 +740,229 @@
     font-size: 1.2rem;
   }
 }
+
+/* Tabs */
+.groups-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 0;
+}
+
+.groups-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: -2px;
+  transition: all 0.15s;
+}
+
+.groups-tab:hover { color: var(--text); }
+
+.groups-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.groups-tab.pending.active { color: var(--warning, #F59E0B); border-bottom-color: var(--warning, #F59E0B); }
+.groups-tab.rejected.active { color: var(--danger, #EF4444); border-bottom-color: var(--danger, #EF4444); }
+
+/* Pending Groups */
+.pending-groups-section { margin: 1rem 0; }
+
+.pending-groups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pending-group-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  border-left: 4px solid var(--warning, #F59E0B);
+}
+
+.pending-group-card.rejected-card {
+  border-left-color: var(--danger, #EF4444);
+  opacity: 0.8;
+}
+
+.pending-group-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.pending-group-info { display: flex; flex-direction: column; gap: 0.2rem; }
+.pending-group-info h3 { font-size: 1rem; color: var(--text); margin: 0; }
+.pending-group-service { font-size: 0.82rem; color: var(--primary); font-weight: 600; }
+.pending-group-owner { font-size: 0.78rem; color: var(--text-muted); }
+
+.pending-badge, .rejected-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+}
+
+.pending-badge { background: rgba(245, 158, 11, 0.1); color: var(--warning, #F59E0B); }
+.rejected-badge { background: rgba(239, 68, 68, 0.1); color: var(--danger, #EF4444); }
+
+.pending-group-details {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.pending-group-rules {
+  font-size: 0.8rem;
+  color: var(--text);
+  padding: 0.5rem 0.75rem;
+  background: var(--surface-hover, rgba(0,0,0,0.03));
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.75rem;
+  line-height: 1.4;
+}
+
+.rejected-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: rgba(239, 68, 68, 0.05);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--text);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+}
+
+.rejected-reason svg { color: var(--danger, #EF4444); flex-shrink: 0; margin-top: 2px; }
+
+.pending-group-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.approve-btn, .reject-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid;
+}
+
+.approve-btn {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: var(--success, #10B981);
+}
+
+.approve-btn:hover:not(:disabled) { background: var(--success, #10B981); color: white; }
+
+.reject-btn {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: var(--danger, #EF4444);
+}
+
+.reject-btn:hover:not(:disabled) { background: var(--danger, #EF4444); color: white; }
+
+.approve-btn:disabled, .reject-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Reject Modal */
+.reject-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+}
+
+.reject-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.reject-modal-header svg { color: var(--danger, #EF4444); }
+.reject-modal-header h3 { flex: 1; margin: 0; font-size: 1rem; color: var(--text); }
+.reject-modal-header .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); padding: 0; line-height: 1; }
+
+.reject-modal-body { padding: 1.25rem; }
+.reject-modal-body p { margin: 0.25rem 0; font-size: 0.85rem; color: var(--text); }
+
+.reject-form-group { margin-top: 1rem; }
+.reject-form-group label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--text); margin-bottom: 0.3rem; }
+.reject-form-group textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.85rem;
+  resize: vertical;
+}
+.reject-form-group textarea:focus { outline: none; border-color: var(--danger, #EF4444); }
+
+.reject-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.cancel-btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm-reject-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--danger, #EF4444);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm-reject-btn:disabled { opacity: 0.5; cursor: not-allowed; }

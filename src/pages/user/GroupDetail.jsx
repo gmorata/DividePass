@@ -1,24 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, Shield, Users, ChevronDown, ChevronUp, Star, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Shield, Users, ChevronDown, ChevronUp, Star, AlertCircle, CheckCircle2, Clock, CreditCard, Share2, Check, PackageX } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { fetchPublicProfilesById, fetchAdminPublicProfile } from '../../lib/publicProfiles';
 import { useAuth } from '../../hooks/useAuth';
+import { logPlatformEvent } from '../../lib/platformEventLogger';
+import GroupTags from '../../components/GroupTags';
+import GroupRules from '../../components/GroupRules';
+import { groupPeriodLabel, groupPriceSuffix } from '../../lib/subscriptionCycles';
+import { grupoEsgotado, grupoDesativado, grupoIndisponivel, statusGrupoLabel } from '../../lib/groupEstado';
+import { resolveGroupContent, videoEmbed, COMPRA_DEFINITIVA } from '../../lib/credentialMode';
 import './GroupDetail.css';
 
-const CYCLE_LABELS = {
-  monthly: 'mês',
-  quarterly: 'trimestre',
-  semiannual: 'semestre',
-  annual: 'ano',
-};
-
-const FAQ_ITEMS = [
-  { q: 'Quando terei acesso ao serviço?', a: 'Após a confirmação do pagamento, você receberá as credenciais de acesso por e-mail ou diretamente no painel de credenciais da plataforma.' },
-  { q: 'Quais as formas de pagamento aceitas?', a: 'Aceitamos PIX, cartão de crédito e boleto bancário via Mercado Pago.' },
-  { q: 'O que é caução?', a: 'Caução é uma garantia financeira cobrada em alguns grupos para assegurar o comprometimento dos membros. O valor é devolvido ao final do período.' },
-  { q: 'Com quem posso dividir uma assinatura?', a: 'Você pode dividir com familiares, amigos ou conhecidos. O importante é que todos os membros respeitem as regras do grupo.' },
-];
 
 function GroupDetail() {
   const { groupSlug } = useParams();
@@ -30,22 +22,21 @@ function GroupDetail() {
   const [owner, setOwner] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [shareCopied, setShareCopied] = useState(false);
   const [openSections, setOpenSections] = useState({
     about: true,
     loyalty: false,
     members: true,
-    faq: false,
+    faq: true,
   });
 
   useEffect(() => {
     const load = async () => {
-      // Etapa 1: colunas seguras de groups; dono e membros resolvidos via
-      // public_profiles (sem e-mail e sem created_at de terceiros).
       const QUERY = `
-        id, service_id, owner_id, name, slug, description, rules, status,
-        price_per_slot, billing_cycle, max_size, has_slot_limit, verified,
+        *,
         service:service_id (*),
-        members:group_members (id, user_id, status, profile_name)
+        members:group_members (*, user:user_id (id, name, avatar_url, created_at)),
+        owner:owner_id (id, name, avatar_url, created_at, email, role)
       `;
 
       let data;
@@ -73,20 +64,10 @@ function GroupDetail() {
         return;
       }
 
-      const profilesById = await fetchPublicProfilesById([
-        data.owner_id,
-        ...(data.members || []).map((m) => m.user_id),
-      ]);
-      const ownerProfile = profilesById[data.owner_id] || null;
-      const membersWithUser = (data.members || []).map((m) => ({
-        ...m,
-        user: profilesById[m.user_id] || null,
-      }));
-
-      setGroup({ ...data, owner: ownerProfile, members: membersWithUser });
+      setGroup(data);
       setService(data.service);
-      setMembers(membersWithUser.filter(m => m.status === 'active'));
-      setOwner(ownerProfile);
+      setMembers(data.members?.filter(m => m.status === 'active') || []);
+      setOwner(data.owner);
       setLoading(false);
     };
 
@@ -96,7 +77,11 @@ function GroupDetail() {
   useEffect(() => {
     if (owner || !group) return;
     const fetchAdmin = async () => {
-      const data = await fetchAdminPublicProfile();
+      const { data } = await supabase
+        .from('users')
+        .select('id, name, avatar_url, role')
+        .limit(1)
+        .maybeSingle();
       if (data) setOwner(data);
     };
     fetchAdmin();
@@ -107,10 +92,17 @@ function GroupDetail() {
   };
 
   const activeMembers = members.length;
-  const maxMembers = group?.max_size || service?.max_group_size || 4;
-  const spots = Math.max(0, maxMembers - activeMembers);
+  const allOccupants = (group?.members || []).filter(m => m.status === 'active' || m.status === 'pending').length;
+  const maxMembers = group?.has_slot_limit === false ? Infinity : (group?.max_size || service?.max_group_size || 4);
+  const spots = maxMembers === Infinity ? Infinity : Math.max(0, maxMembers - allOccupants);
   const isFull = spots === 0;
+  // Sem estoque no fornecedor: o grupo existe, mas não aceita mais gente.
+  // "Indisponível" (desativado pela sincronização com a fornecedor) também conta.
+  const esgotado = grupoIndisponivel(group);
+  // Esgotado, fechado ou lotado: a vitrine do grupo fica mais transparente.
+  const indisponivel = esgotado || isFull;
   const isMember = user && members.some(m => m.user?.id === user.id);
+  const hasActiveSubscription = user && members.some(m => m.user?.id === user.id && (m.payment_status === 'active' || m.payment_status === 'awaiting_subscription'));
 
   if (loading) {
     return (
@@ -139,7 +131,51 @@ function GroupDetail() {
   }
 
   const price = Number(group?.price_per_slot) || 0;
-  const cycle = group?.billing_cycle || 'monthly';
+  const content = resolveGroupContent(group, service);
+  const embed = videoEmbed(content.videoUrl);
+  // Grupo criado por usuário que a equipe ainda não aprovou: aparece no
+  // catálogo, mas não aceita pagamento.
+  const awaitingApproval = group?.approval_status === 'pending';
+  const siteUrl = (import.meta.env.VITE_SITE_URL || 'https://dividepass.com').replace(/\/$/, '');
+
+  const handleCheckoutClick = () => {
+    if (user?.id && group?.id) {
+      void logPlatformEvent({
+        event_type: 'checkout_opened',
+        title: 'Checkout aberto',
+        message: `${user.user_metadata?.name || user.email || 'Usuário'} abriu o checkout do grupo ${group.name}.`,
+        metadata: { user_id: user.id, group_id: group.id, service_id: service?.id, billing_cycle: group?.billing_cycle || null },
+        created_by: user.id,
+      });
+    }
+    navigate(`/dashboard/checkout/${group?.slug || group?.id}`);
+  };
+
+  const handleShareGroup = async () => {
+    const link = `${siteUrl}/dashboard/groups/${group?.slug || group?.id}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: group?.name || service?.name || 'DividePass',
+          text: `Veja este grupo da DividePass: ${group?.name || service?.name || 'Grupo'}`,
+          url: link,
+        });
+      } else {
+        await navigator.clipboard.writeText(link);
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 2000);
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(link);
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 2000);
+      } catch (err) {
+        console.error('Erro ao compartilhar grupo:', err);
+      }
+    }
+  };
 
   return (
     <div className="fade-in group-detail-page">
@@ -148,7 +184,7 @@ function GroupDetail() {
       </button>
 
       {/* Header */}
-      <div className="gd-header">
+      <div className={`gd-header ${indisponivel ? 'gd-header-indisponivel' : ''}`}>
         <div className="gd-header-service" style={{ backgroundColor: service?.color }}>
           {service?.icon_url ? (
             <img src={service.icon_url} alt={service.name} className="gd-service-logo" />
@@ -161,39 +197,107 @@ function GroupDetail() {
           <p className="gd-header-sub">{service?.full_name || service?.name}</p>
           <div className="gd-header-tags">
             {group?.verified && (
-              <span className="gd-badge verified">
-                <Shield size={12} /> Verificado
+              <span className="gd-badge verified" title="A equipe DividePass conferiu este grupo. Compra mais segura.">
+                <Shield size={12} /> Verificado pela DividePass
               </span>
             )}
+            {group?.approval_status === 'pending' && (
+              <span className="gd-badge awaiting" title="Aguardando aprovação da equipe DividePass">
+                <Clock size={12} /> Aguardando aprovação
+              </span>
+            )}
+            {/* Status no mesmo tom do painel da fornecedor: "Na vitrine" está
+                liberado e clicável; "Esgotado" é indisponível. */}
             <span className={`gd-badge status ${group?.status}`}>
-              {group?.status === 'open' ? 'Aberto' : group?.status === 'forming' ? 'Formando' : 'Fechado'}
+              {statusGrupoLabel(group)}
             </span>
             <span className="gd-badge spots">
-              <Users size={12} /> {spots > 0 ? `${spots} vaga${spots > 1 ? 's' : ''}` : 'Esgotado'}
+              <Users size={12} />{' '}
+              {spots === Infinity
+                ? 'Vagas ilimitadas'
+                : spots > 0
+                  ? `${spots} vaga${spots > 1 ? 's' : ''}`
+                  : 'Lotado'}
             </span>
           </div>
+          <GroupTags group={group} showVerified={false} className="gd-group-tags" />
         </div>
         <div className="gd-header-price">
           <span className="gd-price-value">R$ {price.toFixed(2).replace('.', ',')}</span>
-          <span className="gd-price-cycle">/ {CYCLE_LABELS[cycle] || cycle}</span>
+          <span className="gd-price-cycle">{groupPriceSuffix(group)}</span>
         </div>
       </div>
 
       {/* CTA Button */}
       <div className="gd-cta">
-        {isMember ? (
+        {hasActiveSubscription ? (
           <Link to={`/dashboard/credentials/${service?.slug || service?.id}`} className="btn btn-primary gd-cta-btn">
             <CheckCircle2 size={18} /> Acessar Credenciais
           </Link>
+        ) : isMember ? (
+          <button type="button" onClick={handleCheckoutClick} className="btn btn-primary gd-cta-btn">
+            <CreditCard size={18} /> Continuar Assinatura
+          </button>
+        ) : esgotado ? (
+          <button className="btn btn-outline gd-cta-btn" disabled>
+            <PackageX size={18} />
+            {grupoDesativado(group) ? 'Esgotado — indisponível' : 'Esgotado — sem estoque'}
+          </button>
         ) : isFull ? (
           <button className="btn btn-outline gd-cta-btn" disabled>
-            Grupo Esgotado
+            Grupo Lotado
+          </button>
+        ) : awaitingApproval ? (
+          <button className="btn btn-outline gd-cta-btn" disabled>
+            Aguardando aprovação
           </button>
         ) : (
-          <Link to={`/dashboard/checkout/${group?.slug || group?.id}`} className="btn btn-primary gd-cta-btn">
+          <button type="button" onClick={handleCheckoutClick} className="btn btn-primary gd-cta-btn">
             Entrar no Grupo
-          </Link>
+          </button>
         )}
+
+        <button className="btn btn-outline gd-share-btn" onClick={handleShareGroup}>
+          {shareCopied ? <Check size={18} /> : <Share2 size={18} />}
+          {shareCopied ? 'Link copiado' : 'Compartilhar grupo'}
+        </button>
+      </div>
+
+      {/* Como funciona: tipo de acesso, o que recebe, prazo e vídeo */}
+      <div className="gd-section">
+        <div className="gd-section-body">
+          <h2>Como funciona</h2>
+          <p><strong>{content.info.headline}.</strong> {content.info.whatYouGet}</p>
+          <ol className="gd-steps">
+            {(content.info.steps || []).map((step, i) => (
+              <li key={i} className="gd-step">
+                <span className="gd-step-num">{i + 1}</span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+          {content.mode === 'individual' && (
+            <div className="gd-compra-definitiva" role="note">
+              <strong>{COMPRA_DEFINITIVA.titulo}.</strong> {COMPRA_DEFINITIVA.aviso} Sem garantia de funcionamento/uso.
+            </div>
+          )}
+          <div className="gd-trust-badges">
+            {(content.info.badges || []).map((badge) => (
+              <span key={badge} className="gd-trust-badge"><CheckCircle2 size={14} /> {badge}</span>
+            ))}
+            <span className="gd-trust-badge"><Clock size={14} /> {content.delivery}</span>
+          </div>
+          {content.howItWorks && <p>{content.howItWorks}</p>}
+          {embed?.type === 'iframe' && (
+            <div className="gd-video">
+              <iframe src={embed.src} title="Vídeo demonstrativo" loading="lazy"
+                allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+            </div>
+          )}
+          {embed?.type === 'video' && (
+            <div className="gd-video"><video src={embed.src} controls preload="metadata" /></div>
+          )}
+        </div>
       </div>
 
       {/* About the Group */}
@@ -223,11 +327,7 @@ function GroupDetail() {
             {group?.rules && (
               <>
                 <h3>Regrinhas</h3>
-                <div className="gd-rules">
-                  {group.rules.split('\n').map((rule, i) => (
-                    <p key={i}>{rule}</p>
-                  ))}
-                </div>
+                <GroupRules rules={group.rules} />
               </>
             )}
 
@@ -239,42 +339,15 @@ function GroupDetail() {
 
             <h3>Situação</h3>
             <p>
-              {group?.status === 'open' && 'O grupo está ativo e existem vagas disponíveis.'}
-              {group?.status === 'forming' && 'O grupo está em formação. Aguarde a confirmação dos membros.'}
-              {group?.status === 'closed' && 'O grupo está fechado para novos membros.'}
+              {statusGrupoLabel(group) === 'Esgotado' &&
+                (grupoDesativado(group)
+                  ? 'O grupo está indisponível no momento e não aceita novos membros.'
+                  : 'O produto está sem estoque no momento. Assim que voltar, ele fica disponível.')}
+              {statusGrupoLabel(group) === 'Formando' &&
+                'O grupo está em formação. Aguarde a confirmação dos membros.'}
+              {statusGrupoLabel(group) === 'Na vitrine' &&
+                'O grupo está ativo e existem vagas disponíveis.'}
             </p>
-          </div>
-        )}
-      </div>
-
-      {/* Loyalty Section */}
-      <div className="gd-section">
-        <button className="gd-section-header" onClick={() => toggleSection('loyalty')}>
-          <h2>Sobre fidelidade de grupo</h2>
-          {openSections.loyalty ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-        </button>
-        {openSections.loyalty && (
-          <div className="gd-section-body">
-            <p className="gd-loyalty-intro">
-              Grupos com <strong>Fidelidade</strong> oferecem uma experiência exclusiva e vantajosa
-              para os participantes. Nessa modalidade, os administradores assumem o compromisso
-              de manter o grupo ativo, enquanto os membros concordam em permanecer no grupo por
-              um período determinado.
-            </p>
-            <ul className="gd-loyalty-list">
-              <li>Tanto o administrador quanto os membros do grupo assumem um <strong>compromisso mútuo</strong> de manter o grupo por um período fixo;</li>
-              <li>Durante o período de fidelidade, nem os membros e nem o administrador podem <strong>cancelar</strong> a inscrição ou o grupo, exceto em casos excepcionais;</li>
-              <li>A <strong>renovação de fidelidade</strong> acontece <strong>automaticamente</strong> no final do período estabelecido pelo administrador.</li>
-            </ul>
-            {group?.status === 'open' && (
-              <div className="gd-loyalty-notice">
-                <AlertCircle size={16} />
-                <div>
-                  <strong>Atenção!</strong>
-                  <p>Este grupo já está ativo. A fidelidade dele será renovada automaticamente.</p>
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -341,7 +414,7 @@ function GroupDetail() {
         {openSections.faq && (
           <div className="gd-section-body">
             <div className="gd-faq-list">
-              {FAQ_ITEMS.map((item, i) => (
+              {content.faq.map((item, i) => (
                 <FaqItem key={i} question={item.q} answer={item.a} />
               ))}
             </div>
@@ -351,15 +424,27 @@ function GroupDetail() {
 
       {/* Bottom CTA */}
       <div className="gd-bottom-cta">
-        {isMember ? (
+        {hasActiveSubscription ? (
           <Link to={`/dashboard/credentials/${service?.slug || service?.id}`} className="btn btn-primary gd-cta-btn">
             Acessar Credenciais
           </Link>
+        ) : isMember ? (
+          <Link to={`/dashboard/checkout/${group?.slug || group?.id}`} className="btn btn-primary gd-cta-btn">
+            Continuar Assinatura
+          </Link>
         ) : isFull ? (
-          <button className="btn btn-outline gd-cta-btn" disabled>Grupo Esgotado</button>
+          <button className="btn btn-outline gd-cta-btn" disabled>Grupo Lotado</button>
+        ) : esgotado ? (
+          <button className="btn btn-outline gd-cta-btn" disabled>
+            Esgotado — sem estoque
+          </button>
+        ) : awaitingApproval ? (
+          <button className="btn btn-outline gd-cta-btn" disabled>
+            Aguardando aprovação da equipe
+          </button>
         ) : (
           <Link to={`/dashboard/checkout/${group?.slug || group?.id}`} className="btn btn-primary gd-cta-btn">
-            Entrar no Grupo — R$ {price.toFixed(2).replace('.', ',')} / {CYCLE_LABELS[cycle] || cycle}
+            Entrar no Grupo — R$ {price.toFixed(2).replace('.', ',')} / {groupPeriodLabel(group)}
           </Link>
         )}
       </div>

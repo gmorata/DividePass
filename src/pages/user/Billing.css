@@ -102,6 +102,18 @@
   color: #EF4444;
 }
 
+/* Estado da ASSINATURA (derivado do módulo de acesso): vale diferente do
+   status da fatura, que continua em .pago/.pendente/.vencido. */
+.status-badge.ativa {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--success);
+}
+
+.status-badge.atrasada {
+  background: rgba(239, 68, 68, 0.1);
+  color: #EF4444;
+}
+
 /* Assinaturas ativas */
 .billing-subscriptions h2 {
   font-size: 1.25rem;
@@ -119,53 +131,299 @@
 
 .billing-subscriptions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 1rem;
 }
 
+/* Cartão de assinatura: conteúdo em coluna, cabeçalho alinhado */
 .billing-sub-card {
+  position: relative;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 1rem;
-  padding: 1.25rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.billing-sub-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--service-color, var(--primary));
+}
+
+.billing-sub-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border);
+  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.5);
+}
+
+.billing-sub-card-pending {
+  border-color: rgba(234, 179, 8, 0.4);
+  background: linear-gradient(180deg, rgba(234, 179, 8, 0.07), transparent 60%);
+}
+
+.billing-sub-card-pending::before {
+  background: #EAB308;
+}
+
+/* "Vencendo" (até 3 dias): borda âmbar, sem tirar o acesso. */
+.billing-sub-card-expiring {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.09), transparent 60%);
+}
+
+.billing-sub-card-expiring::before {
+  background: #F59E0B;
+}
+
+/* Assinatura VENCIDA: o cartão inteiro fica vermelho e a tag salta aos olhos. */
+.billing-sub-card-overdue {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.12), transparent 60%);
+}
+
+.billing-sub-card-overdue::before {
+  background: #EF4444;
+}
+
+.billing-sub-vencida {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  justify-content: center;
+  width: 100%;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.6rem;
+  background: #DC2626;
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 24px -12px rgba(239, 68, 68, 0.95);
+}
+
+.billing-sub-pending-box-overdue {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.38);
+}
+
+.billing-sub-pending-box-overdue .billing-sub-pending-label {
+  color: #F87171;
+  font-weight: 700;
+}
+
+/* Cabeçalho: ícone + nome + badge no mesmo eixo */
+.billing-sub-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
 }
 
 .billing-sub-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  font-size: 1.05rem;
   color: white;
   flex-shrink: 0;
 }
 
-.billing-sub-info {
-  flex: 1;
+.billing-sub-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
   min-width: 0;
+  flex: 1;
 }
 
-.billing-sub-info h4 {
-  font-size: 1rem;
-  margin-bottom: 0.25rem;
+.billing-sub-head-text h4 {
+  font-size: 0.98rem;
+  font-weight: 700;
   color: var(--secondary);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.billing-sub-info p {
+.billing-sub-head-text p {
   color: var(--text-muted);
-  font-size: 0.875rem;
-  margin-bottom: 0.25rem;
+  font-size: 0.8rem;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .billing-sub-price {
   color: var(--primary);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 1.05rem;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Linha de vencimento + status */
+.billing-sub-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.billing-sub-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.billing-sub-due strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.billing-sub-pending-note {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-style: italic;
+  max-width: 15rem;
+  line-height: 1.35;
+}
+
+/* Box de pendência com total e botão de pagamento */
+.billing-sub-pending-box {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0.85rem;
+  background: rgba(234, 179, 8, 0.09);
+  border: 1px solid rgba(234, 179, 8, 0.28);
+  border-radius: 0.7rem;
+}
+
+.billing-sub-pending-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.billing-sub-pending-total {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--secondary);
+  margin-right: auto;
+}
+
+.billing-sub-pay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+/* Escolha de método de pagamento */
+.pay-method-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.pay-method-option {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.pay-method-option:hover {
+  border-color: var(--primary);
+}
+
+.pay-method-option.active {
+  border-color: var(--primary);
+  background: rgba(79, 70, 229, 0.08);
+  box-shadow: 0 0 0 1px var(--primary) inset;
+}
+
+.pay-method-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.pay-method-text strong {
+  font-size: 0.92rem;
+}
+
+.pay-method-text small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pay-method-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0.25rem 0;
+}
+
+.pay-method-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 1rem;
+  padding: 0.85rem 1rem;
+  margin: 1rem 0;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.pay-method-summary span {
+  color: var(--text-muted);
+}
+
+.pay-method-summary strong {
+  text-align: right;
+}
+
+.pay-confirm-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.saved-card-row.selected {
+  border-color: var(--primary);
+  background: rgba(79, 70, 229, 0.08);
 }
 
 /* Modal de detalhes */
@@ -288,4 +546,184 @@
   text-align: center;
   padding: 2rem;
   color: var(--text-muted);
+}
+
+.billing-pending-section {
+  margin-bottom: 1.5rem;
+}
+
+.billing-pending-section h2 {
+  font-size: 1.1rem;
+  color: var(--secondary);
+  margin-bottom: 0.75rem;
+}
+
+.billing-pending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.billing-pending-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid #F59E0B;
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+  gap: 1rem;
+}
+
+.billing-pending-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.billing-pending-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.billing-pending-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: white;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+
+.billing-pending-group strong {
+  font-size: 0.9rem;
+  color: var(--text);
+  display: block;
+}
+
+.billing-pending-service {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.billing-pending-id {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.billing-pending-amount {
+  font-size: 1rem !important;
+  font-weight: 700;
+  color: var(--secondary) !important;
+}
+
+.invoice-group-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.invoice-group-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: white;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+
+.invoice-group-info strong {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.invoice-group-info span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pix-modal {
+  max-width: 420px;
+}
+
+.pix-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pix-qrcode-img {
+  max-width: 250px;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: white;
+  padding: 0.5rem;
+}
+
+.pix-copy-section {
+  width: 100%;
+}
+
+.pix-copy-section label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.pix-copy-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pix-copy-input {
+  flex: 1;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  color: var(--text);
+  min-width: 0;
+}
+
+.pix-polling-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--primary);
+}
+
+.pix-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: #EF4444;
+  background: rgba(239, 68, 68, 0.1);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  width: 100%;
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }

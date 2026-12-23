@@ -105,6 +105,223 @@
   flex-wrap: wrap;
 }
 
+/* Payment Success Overlay */
+.payment-success-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.payment-success-card {
+  background: var(--surface);
+  border-radius: 1.5rem;
+  padding: 3rem 2.5rem;
+  text-align: center;
+  max-width: 420px;
+  width: 90%;
+  animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.payment-success-icon {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  50% { box-shadow: 0 0 0 15px rgba(16, 185, 129, 0); }
+}
+
+.payment-success-icon svg {
+  color: #10B981;
+}
+
+.payment-success-card h2 {
+  color: var(--secondary);
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.payment-success-card p {
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+  line-height: 1.6;
+}
+
+.payment-success-amount {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #10B981;
+  margin: 1rem 0;
+}
+
+.payment-success-redirect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.payment-success-redirect .spinner-small {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Banner de RENOVAÇÃO — avisa o que está sendo cobrado (só o ciclo) */
+.checkout-renewal-banner {
+  background: rgba(234, 88, 12, 0.1);
+  border: 1px solid rgba(234, 88, 12, 0.3);
+  border-radius: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-bottom: 1.25rem;
+}
+
+.checkout-renewal-banner svg {
+  color: #EA580C;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.checkout-renewal-banner strong {
+  color: var(--text);
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.checkout-renewal-banner p {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .checkout-renewal-banner {
+    font-size: 0.8rem;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 0.75rem;
+  }
+}
+
+/* Payment Error Banner */
+.payment-error-banner {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  animation: shake 0.5s ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+.payment-error-banner svg {
+  color: #EF4444;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.payment-error-banner .error-text {
+  flex: 1;
+}
+
+.payment-error-banner .error-text strong {
+  color: #EF4444;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.payment-error-banner .error-text p {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* Processing Animation */
+.processing-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.processing-card {
+  background: var(--surface);
+  border-radius: 1.5rem;
+  padding: 3rem 2.5rem;
+  text-align: center;
+  max-width: 380px;
+  width: 90%;
+  animation: popIn 0.4s ease-out;
+}
+
+.processing-card .spinner-large {
+  width: 60px;
+  height: 60px;
+  border: 4px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1.5rem;
+}
+
+.processing-card h3 {
+  color: var(--secondary);
+  margin-bottom: 0.5rem;
+}
+
+.processing-card p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 /* Checkout Grid */
 .checkout-grid {
   display: grid;
@@ -350,6 +567,54 @@
   color: var(--text-muted);
 }
 
+/* Adesao Info Box */
+.adesao-info-box {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: rgba(79, 70, 229, 0.04);
+  border: 1px solid rgba(79, 70, 229, 0.15);
+  border-radius: 0.75rem;
+}
+
+.adesao-info-box h4 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.adesao-info-box p {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 0.5rem;
+}
+
+.adesao-info-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.adesao-info-list li {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  padding-left: 1.2rem;
+  position: relative;
+}
+
+.adesao-info-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.45rem;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
 /* Renewal Note */
 .renewal-note {
   display: flex;
@@ -492,6 +757,85 @@
   margin: 0;
 }
 
+.saved-cards-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.saved-cards-title {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0 0 0.25rem;
+  font-weight: 500;
+}
+
+.saved-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+
+.saved-card-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text);
+  font-family: monospace;
+}
+
+.saved-card-number {
+  font-family: monospace;
+  letter-spacing: 0.5px;
+}
+
+.saved-card-brand {
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-family: sans-serif;
+}
+
+.card-reveal-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: color 0.15s ease;
+}
+
+.card-reveal-btn:hover {
+  color: var(--primary);
+}
+
+.add-card-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--primary);
+  padding: 0.4rem 0;
+  margin-top: 0.25rem;
+}
+
+.saved-card-row .btn-sm {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
 /* Payment button group */
 .payment-buttons {
   display: flex;
@@ -501,6 +845,29 @@
 
 .payment-buttons .btn {
   padding: 0.85rem 1rem;
+}
+
+.checkout-payment-info {
+  margin-top: -0.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--primary-soft);
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+}
+
+.checkout-info-text {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.checkout-info-text + .checkout-info-text {
+  margin-top: 0.35rem;
+}
+
+.checkout-info-text strong {
+  color: var(--text-main);
 }
 
 /* Novo design simplificado */
@@ -826,7 +1193,7 @@
     font-size: 1.05rem;
   }
 
-  .error-banner {
+  .payment-error-banner {
     font-size: 0.8rem;
     padding: 0.65rem 0.85rem;
     margin-bottom: 0.75rem;
@@ -1184,3 +1551,224 @@
   font-size: 0.9rem;
   margin: 0;
 }
+
+/* Coupon in Checkout */
+.coupon-checkout-section {
+  margin: 0.5rem 0;
+}
+
+/* Testimonial reward auto-applied notice */
+.testimonial-reward-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.6rem;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  color: #10B981;
+}
+
+.testimonial-reward-notice .reward-amount {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+/* ── Campo de CPF (Pix Automático da Woovi) ───────────────────────────────
+   A Woovi só cria a assinatura recorrente de um cliente que ela resolva
+   pelo CPF (taxID). Sem ele, o backend responde 400 `cpf_required` e o
+   campo aparece no lugar do botão de pagamento. */
+.checkout-cpf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: rgba(14, 165, 233, 0.05);
+  text-align: left;
+}
+
+.checkout-cpf-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.checkout-cpf-field input {
+  width: 100%;
+  max-width: 230px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+}
+
+.checkout-cpf-field input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.checkout-cpf-field input[aria-invalid="true"] {
+  border-color: #ef4444;
+}
+
+.checkout-cpf-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.checkout-cpf-erro {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: #ef4444;
+  margin: 0;
+}
+
+.coupon-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.5rem;
+  background: var(--surface);
+}
+
+.coupon-input-row svg {
+  color: var(--primary, #4F46E5);
+  flex-shrink: 0;
+}
+
+.coupon-input-row input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-family: monospace;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  outline: none;
+  min-width: 0;
+}
+
+.coupon-input-row input::placeholder {
+  color: var(--text-muted);
+  text-transform: none;
+  font-family: inherit;
+  font-weight: 400;
+}
+
+.coupon-apply-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--primary, #4F46E5);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--primary, #4F46E5);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.coupon-apply-btn:hover:not(:disabled) {
+  background: var(--primary, #4F46E5);
+  color: white;
+}
+
+.coupon-apply-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.coupon-applied {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: var(--radius-sm);
+  background: rgba(16, 185, 129, 0.06);
+  font-size: 0.82rem;
+}
+
+.coupon-applied svg {
+  color: var(--success, #10B981);
+  flex-shrink: 0;
+}
+
+.coupon-applied-code {
+  font-family: monospace;
+  font-weight: 700;
+  color: var(--success, #10B981);
+}
+
+.coupon-applied-discount {
+  font-weight: 700;
+  color: var(--success, #10B981);
+  margin-left: auto;
+}
+
+.coupon-remove-btn {
+  display: flex;
+  padding: 0.15rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.coupon-remove-btn:hover {
+  color: var(--danger, #EF4444);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.coupon-checkout-error {
+  font-size: 0.75rem;
+  color: var(--danger, #EF4444);
+  margin: 0.3rem 0 0;
+  padding-left: 0.25rem;
+}
+
+.coupon-min-warning {
+  font-size: 0.73rem;
+  color: var(--warning, #F59E0B);
+  margin: 0.3rem 0 0;
+  padding-left: 0.25rem;
+  font-weight: 600;
+}
+
+.original-price {
+  text-decoration: line-through;
+  opacity: 0.5;
+  font-size: 0.85em;
+  font-weight: 400;
+}
+
+.discounted-price {
+  color: var(--success, #10B981);
+  font-weight: 800;
+}
+
+.compra-definitiva{border:1px solid #f59e0b;background:rgba(245,158,11,.12);border-radius:12px;padding:1rem;margin:1rem 0;text-align:left}
+.compra-definitiva strong{display:flex;gap:.4rem;align-items:center}
+.compra-definitiva p{margin:.5rem 0;font-size:.9rem}
+.compra-definitiva-ciencia{display:flex;gap:.6rem;align-items:flex-start;cursor:pointer;font-size:.9rem;font-weight:600}
+.compra-definitiva-ciencia input{margin-top:.2rem;width:18px;height:18px;flex:none}

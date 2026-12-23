@@ -41,7 +41,18 @@ function Share() {
         if (codeRes.error) console.error('Error fetching code:', codeRes.error);
         if (referralsRes.error) console.error('Error fetching referrals:', referralsRes.error);
 
-        setReferralCode(codeRes.data?.referral_code || '');
+        let userReferralCode = codeRes.data?.referral_code || '';
+
+        if (!userReferralCode) {
+          const { data: fallbackCode, error: fallbackError } = await supabase.rpc('ensure_my_referral_code');
+          if (fallbackError) {
+            console.error('Error ensuring referral code:', fallbackError);
+          } else if (typeof fallbackCode === 'string') {
+            userReferralCode = fallbackCode;
+          }
+        }
+
+        setReferralCode(userReferralCode);
 
         const referralList = referralsRes.data || [];
 
@@ -49,11 +60,11 @@ function Share() {
         let userNames = {};
         if (inviteeIds.length > 0) {
           const { data: usersData } = await supabase
-            .from('public_profiles')
-            .select('id, name, nickname')
+            .from('users')
+            .select('id, name, email')
             .in('id', inviteeIds);
           if (usersData) {
-            usersData.forEach(u => { userNames[u.id] = u.name || u.nickname; });
+            usersData.forEach(u => { userNames[u.id] = u.name || u.email; });
           }
         }
 
@@ -116,7 +127,8 @@ function Share() {
     return new Date(dateString).toLocaleDateString('pt-BR');
   };
 
-  const generalLink = `https://dividepass.vercel.app/register?ref=${referralCode}`;
+  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://dividepass.com';
+  const generalLink = `${siteUrl.replace(/\/$/, '')}/register?ref=${referralCode}`;
 
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -211,7 +223,7 @@ function Share() {
           <div className="group-share-list">
             {activeServices.map(({ service, group }) => {
               const groupSlug = group.slug || group.id;
-              const groupLink = `https://dividepass.vercel.app/dashboard/checkout/${groupSlug}?ref=${referralCode}`;
+              const groupLink = `${siteUrl.replace(/\/$/, '')}/dashboard/checkout/${groupSlug}?ref=${referralCode}`;
               return (
                 <div key={group.id} className="group-share-card">
                   <div

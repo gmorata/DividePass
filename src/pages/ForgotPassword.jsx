@@ -15,25 +15,15 @@ function ForgotPassword() {
     setError('');
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('send-password-reset', {
-        body: { email: email.trim() },
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: 'https://www.dividepass.com/reset-password',
       });
 
-      if (fnError) throw new Error(fnError.message || 'Erro ao enviar email');
-
-      if (data?.error) {
-        setError(data.error);
-        return;
-      }
-
-      if (!data?.success) {
-        setError('Erro ao enviar. Tente novamente.');
-        return;
-      }
+      if (error) throw new Error(error.message);
 
       setSubmitted(true);
-    } catch {
-      setError('Erro ao enviar. Tente novamente.');
+    } catch (err) {
+      setError(err.message || 'Erro ao enviar. Tente novamente.');
     } finally {
       setLoading(false);
     }

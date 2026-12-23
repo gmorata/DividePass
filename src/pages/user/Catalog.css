@@ -62,19 +62,25 @@
 /* ===== CATALOG GRID ===== */
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 0.5rem;
 }
 
 .catalog-card {
   background: var(--surface);
-  border-radius: 1.25rem;
+  border-radius: 0.85rem;
   overflow: hidden;
   border: 1px solid var(--border);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.04);
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding-bottom: 0.4rem;
   opacity: 0;
   animation: cardPop 0.4s ease-out forwards;
+  cursor: pointer;
 }
 
 @keyframes cardPop {
@@ -125,15 +131,17 @@
 
 .catalog-header {
   position: relative;
-  height: 90px;
+  width: 100%;
+  aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 0.65rem;
 }
 
 .catalog-logo {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.15));
   transition: transform 0.3s ease;
@@ -162,48 +170,17 @@
   transform: scale(1.1);
 }
 
-.catalog-body {
-  padding: 1rem 1.25rem 1.25rem;
-  text-align: center;
-}
-
-.catalog-body h3 {
-  font-size: 1rem;
-  margin-bottom: 0.75rem;
-  color: var(--secondary);
-  font-weight: 700;
-}
-
-.catalog-btn {
-  display: block;
-  width: 100%;
-  padding: 0.6rem 1rem;
-  border-radius: 0.625rem;
-  font-size: 0.875rem;
+.catalog-service-name {
+  font-size: 0.6rem;
   font-weight: 600;
+  color: var(--text-secondary);
   text-align: center;
-  text-decoration: none;
-  transition: all 0.2s ease;
-}
-
-.catalog-btn-primary {
-  background: var(--primary);
-  color: white;
-}
-
-.catalog-btn-primary:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-}
-
-.catalog-btn-subscribed {
-  background: rgba(16, 185, 129, 0.1);
-  color: var(--success);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-}
-
-.catalog-btn-subscribed:hover {
-  background: rgba(16, 185, 129, 0.15);
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 0.25rem;
 }
 
 /* Groups Grid (detail page) */
@@ -229,6 +206,86 @@
 
 .sort-select:focus {
   border-color: var(--primary);
+}
+
+/* Par de filtros (Verificados + ordenação).
+   Antes não existia regra base para esta fileira: os dois filhos ficavam
+   empilhados (block) e pareciam grudados no canto da tela. Agora é uma
+   fileira com respiro, mesmo formato de pílula e o select com a setinha
+   dentro do próprio botão. */
+.catalog-filters-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.catalog-filters-row .filter-btn,
+.catalog-filters-row .sort-select-wrap {
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.catalog-filters-row .filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.catalog-filters-row .filter-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-main);
+}
+
+.catalog-filters-row .filter-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.sort-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sort-select-wrap .sort-select {
+  height: 100%;
+  padding: 0 2rem 0 0.9rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.sort-select-wrap .sort-select option {
+  background: var(--surface);
+  color: var(--text-main);
+}
+
+.sort-select-wrap:hover {
+  border-color: var(--border-strong);
+}
+
+.sort-select-chevron {
+  position: absolute;
+  right: 0.7rem;
+  pointer-events: none;
+  color: var(--text-muted);
 }
 
 /* Catalog Toolbar (service list page) */
@@ -415,6 +472,22 @@
   font-size: 0.95rem;
 }
 
+/* Bloco "Avise-me quando houver uma vaga" (serviço sem grupo aberto). */
+.catalog-watch-suggestion {
+  max-width: 420px;
+  margin: 1.25rem auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.catalog-watch-suggestion p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
 .groups-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -430,6 +503,19 @@
   transition: transform 0.2s, box-shadow 0.2s;
   display: flex;
   flex-direction: column;
+  gap: 0;
+}
+
+/* Grupo verificado pela DividePass: compra mais segura, então o card inteiro
+   ganha um fio verde — o selo é o que segura o olhar. */
+.group-card.is-verified {
+  border-color: rgba(16, 185, 129, 0.38);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 14px 34px -26px rgba(16, 185, 129, 0.75);
+}
+
+.group-card.is-verified:hover {
+  border-color: rgba(16, 185, 129, 0.6);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 18px 40px -24px rgba(16, 185, 129, 0.85);
 }
 
 .group-card:hover {
@@ -437,132 +523,238 @@
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05);
 }
 
+/* Grupo CHEIO: o card fica um pouco mais transparente, para o olho ir
+   direto ao que dá para comprar. O aviso ("CHEIO", no topo do card)
+   continua legível — é o que o cliente precisa ler. */
 .group-card-full {
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
-.group-card-full:hover {
+/* Grupo TRAVADO (sem estoque ou indisponível no fornecedor): o card fica
+   bem mais apagado, porque ali não dá para comprar — o cliente só passa
+   para saber que o produto existe. O selo "GRUPO CHEIO" continua
+   legível. */
+.group-card-esgotado,
+.group-card-desativado {
+  opacity: 0.55;
+}
+
+.group-card-full:hover,
+.group-card-esgotado:hover,
+.group-card-desativado:hover {
   transform: none;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
 }
 
-.group-card-header {
+/* Top Section: Photo + Info */
+.gc-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.85rem;
-  gap: 0.5rem;
+  gap: 1rem;
+  align-items: flex-start;
 }
 
-.group-card-header h3 {
-  font-size: 1.05rem;
-  color: var(--secondary);
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.group-card-tags {
-  display: flex;
-  gap: 0.35rem;
+.gc-photo {
+  width: 80px;
+  height: 80px;
+  border-radius: 0.75rem;
+  overflow: hidden;
   flex-shrink: 0;
+  border: 2px solid var(--border);
 }
 
-.verified-badge {
-  display: inline-flex;
+.gc-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gc-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.gc-photo-placeholder img {
+  width: 60%;
+  height: 60%;
+  object-fit: contain;
+}
+
+.gc-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.gc-name-row {
+  display: flex;
+  align-items: center;
+  /* O nome fica à esquerda, o aviso (CHEIO) na outra extremidade. */
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.gc-name-row h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1rem;
+  color: var(--text);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Grupo CHEIO — aviso na linha do nome, na outra extremidade do card.
+   Vermelho: o cliente precisa ver antes de clicar. */
+.gc-cheio {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.16);
+  color: #F87171;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.gc-cheio--esgotado {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.16);
+  color: #FBBF24;
+}
+
+[data-theme="light"] .gc-cheio {
+  color: #B91C1C;
+  background: #FEE2E2;
+  border-color: rgba(185, 28, 28, 0.28);
+}
+
+[data-theme="light"] .gc-cheio--esgotado {
+  color: #B45309;
+  background: #FEF3C7;
+  border-color: rgba(180, 83, 9, 0.28);
+}
+
+.gc-verified {
   color: #0EA5E9;
-  vertical-align: middle;
+  flex-shrink: 0;
   animation: verifiedPulseStrong 1.8s ease-in-out infinite;
 }
 
-.verified-badge svg {
-  width: 18px;
-  height: 18px;
+/* Grupo criado por usuário que ainda não foi aprovado pela equipe: aparece
+   no catálogo, mas não aceita pagamento. */
+.gc-awaiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--warning, #F59E0B);
+  background: var(--warning-bg, rgba(245, 158, 11, 0.12));
+  border: 1px solid var(--warning-border, rgba(245, 158, 11, 0.35));
+  white-space: nowrap;
 }
 
 @keyframes verifiedPulseStrong {
   0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(14, 165, 233, 0)); }
-  50% { transform: scale(1.2); filter: drop-shadow(0 0 10px rgba(14, 165, 233, 0.6)); }
+  50% { transform: scale(1.15); filter: drop-shadow(0 0 8px rgba(14, 165, 233, 0.5)); }
 }
 
-.tag {
-  padding: 0.35rem 0.75rem;
-  border-radius: 2rem;
-  font-size: 0.75rem;
-  font-weight: 700;
+.gc-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.gc-members {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.gc-vagas {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--success);
   text-transform: uppercase;
 }
 
-.tag-open {
-  background: rgba(16, 185, 129, 0.1);
-  color: var(--success);
-}
-
-.tag-full {
+.gc-vagas.full {
   background: rgba(239, 68, 68, 0.1);
   color: var(--error);
 }
 
-.tag-active {
-  background: rgba(14, 165, 233, 0.1);
-  color: #0EA5E9;
+.gc-ref {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(79, 70, 229, 0.1);
+  color: var(--primary);
+  font-family: monospace;
 }
 
-.tag-forming {
-  background: rgba(245, 158, 11, 0.1);
-  color: #F59E0B;
+/* Divider */
+.gc-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0.85rem 0;
+  opacity: 0.5;
 }
 
-.group-card-body {
-  flex: 1;
+/* Price Section */
+.gc-price {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.15rem;
 }
 
-.group-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.progress-bar {
-  height: 8px;
-  background: var(--background);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.3s ease;
-}
-
-.progress-text {
-  font-size: 0.8rem;
+.gc-price-label {
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
-.group-members-preview {
-  display: none;
+.gc-price-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--primary);
+  font-family: var(--font-title);
 }
 
-.member-avatars {
+.gc-price-value small {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-left: 0.25rem;
+}
+
+/* Bottom Section */
+.gc-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.gc-member-avatars {
   display: flex;
 }
 
-.group-owner {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.group-owner strong {
-  color: var(--secondary);
-}
-
-.member-avatar {
+.gc-member-avatar {
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -571,144 +763,101 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
+  font-size: 0.65rem;
   font-weight: 700;
   margin-left: -0.5rem;
   border: 2px solid var(--surface);
+  overflow: hidden;
 }
 
-.member-avatar:first-child {
+.gc-member-avatar:first-child {
   margin-left: 0;
 }
 
-.member-avatar.more {
-  background: var(--secondary);
-}
-
-.group-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.group-tag-item {
-  background: rgba(79, 70, 229, 0.1);
-  color: var(--primary);
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.25rem 0.5rem;
-  border-radius: 999px;
-  text-transform: uppercase;
-}
-
-.group-rules {
-  display: flex;
-  gap: 0.5rem;
-  background: rgba(251, 146, 60, 0.05);
-  border: 1px solid rgba(251, 146, 60, 0.15);
-  border-radius: 0.75rem;
-  padding: 0.75rem;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.group-rules svg {
-  color: #FB923C;
-  flex-shrink: 0;
-  margin-top: 0.1rem;
-}
-
-.group-rules p {
-  margin: 0;
-  line-height: 1.5;
-}
-
-.group-price {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding-top: 1rem;
-  border-top: 1px dashed var(--border);
-}
-
-.price-label {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.price-value {
-  font-size: 1.75rem;
-  font-weight: 800;
-  color: var(--primary);
-  font-family: var(--font-title);
-}
-
-.price-value small {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.price-value small.price-cycle-multi {
-  font-size: 0.7rem;
-  display: block;
-  margin-top: 0.15rem;
-}
-
-/* Group Card Creator */
-.group-card-creator {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border);
-  text-decoration: none;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  transition: color 0.2s;
-}
-
-.group-card-creator:hover {
-  color: var(--primary);
-}
-
-.group-card-creator-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+.gc-member-avatar img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
-.group-card-creator-avatar-placeholder {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary), #818CF8);
-  color: white;
+/* Vaga vazia (grupo sem membros) e contador "+N".
+   Nomes próprios de propósito: um `.gc-empty` solto aqui colidia com o
+   `.gc-empty` do wizard de criação de grupo (virava um quadrado tracejado
+   de 46px no lugar do círculo de 28px). */
+.gc-member-avatar.gc-member-avatar-empty {
+  background: var(--border);
+  color: var(--text-muted);
+}
+
+.gc-member-avatar.gc-member-more {
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.gc-creator {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 0.6rem;
-  font-weight: 700;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.gc-creator-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
   flex-shrink: 0;
 }
 
-.group-card-creator strong {
-  color: var(--text-main);
+.gc-creator-avatar:not(img) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--primary), #818CF8);
+  color: white;
+  font-size: 0.55rem;
+  font-weight: 700;
 }
 
-.group-card-official-seal {
+.gc-creator-avatar.gc-avatar-dp {
+  background: linear-gradient(135deg, var(--primary), #818CF8);
+}
+
+/* Selos do grupo (verificado / anúncios / tipo de conta) */
+.gc-tags {
+  margin-top: 0.45rem;
+}
+
+/* Grupo oficial: mostra o LOGO da DividePass (o mark tem pontas que um
+   círculo cortaria, então o chip é quadrado com cantos arredondados). */
+.gc-creator-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  object-fit: contain;
+  padding: 2px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.gc-creator strong {
+  color: var(--text);
+}
+
+.gc-official-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   font-weight: 700;
   color: var(--primary);
   background: rgba(79, 70, 229, 0.1);
-  padding: 0.15rem 0.45rem;
+  padding: 0.15rem 0.4rem;
   border-radius: 1rem;
-  margin-left: auto;
   animation: oficialPulse 2s ease-in-out infinite;
 }
 
@@ -723,12 +872,21 @@
   }
 }
 
-.group-card-creator.official .group-card-creator-avatar-placeholder {
-  background: linear-gradient(135deg, var(--primary), #818CF8);
+/* Old styles kept for compatibility */
+.group-card-header {
+  display: none;
 }
 
-.group-card-creator.official .group-card-creator strong {
-  color: var(--primary);
+.group-card-body {
+  display: none;
+}
+
+.group-price {
+  display: none;
+}
+
+.group-card-creator {
+  display: none;
 }
 
 /* group-card-footer removed — card is now fully clickable */
@@ -776,6 +934,13 @@
   flex-wrap: wrap;
 }
 
+.catalog-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 .catalog-detail-header .page-header {
   margin-bottom: 0;
 }
@@ -797,9 +962,18 @@
   box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
 }
 
+.btn-share-header {
+  background: linear-gradient(135deg, #0F766E, #14B8A6);
+  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.25);
+}
+
 .btn-interest-header:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+}
+
+.btn-share-header:hover {
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.35);
 }
 
 /* Modal */
@@ -883,39 +1057,33 @@
 }
 
 @media (max-width: 768px) {
+  /* O topo fixo do celular (UserLayout) JÁ tem a seta de voltar. Deixar o
+     botão "Voltar" da página aqui embaixo dava DUAS setas na mesma tela —
+     o usuário reclamou disso. No desktop (sem topo fixo) ele continua. */
+  .catalog-page .back-btn {
+    display: none;
+  }
+
   /* === Catalog Grid (services list) === */
   .catalog-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.6rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
   }
 
   .catalog-header {
-    height: 60px;
+    height: auto;
+    aspect-ratio: 0.98;
   }
 
   .catalog-logo,
   .catalog-icon-text {
-    width: 34px;
-    height: 34px;
-    font-size: 1.1rem;
+    width: 40px;
+    height: 40px;
+    font-size: 1.15rem;
   }
 
-  .catalog-body {
-    padding: 0.4rem 0.5rem 0.55rem;
-  }
-
-  .catalog-body h3 {
-    font-size: 0.75rem;
-    margin-bottom: 0.35rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .catalog-btn {
-    font-size: 0.68rem;
-    padding: 0.35rem 0.5rem;
-    border-radius: 0.5rem;
+  .catalog-service-name {
+    font-size: 0.58rem;
   }
 
   /* === Group Detail Header === */
@@ -923,6 +1091,10 @@
     flex-direction: column;
     gap: 0.5rem;
     margin-bottom: 1rem;
+  }
+
+  .catalog-detail-actions {
+    width: 100%;
   }
 
   .catalog-detail-header .page-header {
@@ -962,17 +1134,29 @@
   .catalog-filters-row {
     display: flex;
     gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
   }
 
   .catalog-filters-row .filter-btn,
-  .catalog-filters-row .sort-select {
-    flex: 1;
+  .catalog-filters-row .sort-select-wrap {
+    flex: 0 0 auto;
   }
 
   .search-input-wrap {
     min-width: unset;
     padding: 0.45rem 0.7rem;
     border-radius: 0.6rem;
+  }
+
+  /* No celular o catálogo abre direto na vitrine: o subtítulo de marketing
+     empurrava a grade para baixo sem dizer nada útil. */
+  .catalog-page > .page-header p {
+    display: none;
+  }
+
+  .catalog-page > .page-header h1 {
+    font-size: 1.35rem;
   }
 
   .search-input-wrap input {
@@ -998,10 +1182,88 @@
     gap: 0.75rem;
   }
 
-  /* === Group Card === */
+  /* === Group Card ===
+     COMPACTO: o card ocupava quase a tela inteira e a listagem ficava
+     longa demais. Agora a foto encolhe, o respiro diminui e o preço vem
+     menor — mas as tags "Com/Sem anúncios" ganham destaque, porque é a
+     informação que muda a decisão de compra. */
   .group-card {
     padding: 0.7rem;
     border-radius: 0.75rem;
+  }
+
+  .gc-top {
+    gap: 0.6rem;
+  }
+
+  .gc-photo {
+    width: 52px;
+    height: 52px;
+    border-radius: 0.6rem;
+    border-width: 1px;
+  }
+
+  .gc-photo-placeholder {
+    font-size: 1.05rem;
+  }
+
+  .gc-name-row {
+    margin-bottom: 0.2rem;
+  }
+
+  .gc-name-row h3 {
+    font-size: 0.92rem;
+  }
+
+  .gc-stats-row {
+    font-size: 0.7rem;
+  }
+
+  .gc-divider {
+    margin: 0.5rem 0;
+  }
+
+  .gc-price-label {
+    font-size: 0.66rem;
+  }
+
+  .gc-price-value {
+    font-size: 1.2rem;
+  }
+
+  .gc-price-value small {
+    font-size: 0.68rem;
+  }
+
+  .gc-price-old {
+    font-size: 0.66rem;
+  }
+
+  .gc-off {
+    font-size: 0.7rem;
+  }
+
+  .gc-bottom {
+    margin-top: 0.5rem;
+  }
+
+  .gc-member-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 0.58rem;
+  }
+
+  .gc-creator {
+    font-size: 0.66rem;
+  }
+
+  .gc-creator-avatar {
+    width: 20px;
+    height: 20px;
+  }
+
+  .gc-tags {
+    margin-top: 0.35rem;
   }
 
   .group-card-header {
@@ -1160,8 +1422,187 @@
   }
 }
 
-.waitlist-cta { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; padding:20px; margin-bottom:20px; border-radius:14px; border:1px solid rgba(124,58,237,.5); background:linear-gradient(135deg, rgba(124,58,237,.18), rgba(14,165,233,.12)); }
-.waitlist-cta h3 { margin:0 0 6px; }
-.waitlist-cta p { margin:0; opacity:.85; max-width:520px; }
-.waitlist-btn { display:inline-flex; align-items:center; gap:8px; font-weight:700; padding:12px 20px; }
-.waitlist-done { display:inline-flex; align-items:center; gap:8px; font-weight:700; color:#4ADE80; }
+/* ============================================================
+   PÁGINA DA PLATAFORMA — layout novo (2026-11-08)
+   Grade de grupos + lateral de prova social, chips de desconto
+   no cabeçalho e CTA dentro do card.
+   ============================================================ */
+
+/* Grade + lateral */
+.plat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.plat-layout .groups-grid {
+  margin-bottom: 0;
+}
+
+.plat-side {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.plat-side .ins-section {
+  margin-bottom: 0;
+}
+
+.plat-side-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.plat-side-note svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+@media (max-width: 1100px) {
+  .plat-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .plat-side {
+    position: static;
+  }
+}
+
+/* Cabeçalho da plataforma: logo + nome (sem subtítulo e sem chips).
+   Especificidade 0,2,0 de propósito: o `Support.css` põe
+   `.page-header { flex-direction: column }` no mobile e, por ordem de
+   import no bundle, vencia o `row` daqui. */
+.catalog-detail-header .catalog-platform-title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.catalog-platform-title h1 {
+  margin: 0;
+}
+
+.catalog-platform-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: contain;
+  background: var(--surface-soft);
+  padding: 6px;
+  flex: 0 0 auto;
+}
+
+.catalog-platform-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.catalog-platform-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.catalog-platform-chip--off {
+  border-color: transparent;
+  background: var(--economy-bg);
+  color: var(--economy);
+  font-weight: 800;
+}
+
+/* Preço do grupo: linha principal + desconto */
+.gc-price {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.gc-price-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.gc-off {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.5rem;
+  border-radius: 8px;
+  background: var(--economy-bg);
+  color: var(--economy);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.gc-price-old {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.gc-price-old s {
+  opacity: 0.85;
+}
+
+/* CTA dentro do card */
+.gc-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.gc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: var(--action);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: filter 0.15s ease;
+}
+
+.group-card:hover .gc-cta {
+  filter: brightness(1.08);
+}
+
+.gc-cta--full {
+  background: var(--surface-soft);
+  color: var(--text-muted);
+}
+
+.gc-see-details {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}

@@ -21,6 +21,13 @@
   margin-bottom: 1rem;
 }
 
+/* Grupo esgotado, fechado ou lotado: o cabeçalho (logo, nome, preço) fica
+   mais transparente — é a vitrine do grupo, e a vitrine mostra o que dá
+   para comprar. O aviso ("Esgotado", "Fechado") continua legível. */
+.gd-header.gd-header-indisponivel {
+  opacity: 0.65;
+}
+
 .gd-header-service {
   width: 64px;
   height: 64px;
@@ -79,8 +86,15 @@
 }
 
 .gd-badge.verified {
-  background: rgba(79, 70, 229, 0.1);
-  color: var(--primary);
+  background: linear-gradient(135deg, #10B981, #059669);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -6px rgba(16, 185, 129, 0.8);
+}
+
+/* Selos (anúncios / tipo de conta) logo abaixo dos badges do header */
+.gd-group-tags {
+  margin-top: 0.55rem;
 }
 
 .gd-badge.status.open {
@@ -138,6 +152,19 @@
   border-radius: 0.75rem;
   text-decoration: none;
   text-align: center;
+}
+
+.gd-share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.85rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 0.75rem;
 }
 
 /* Sections */
@@ -229,18 +256,7 @@
   color: var(--text-muted);
 }
 
-/* Rules */
-.gd-rules p {
-  padding-left: 1rem;
-  position: relative;
-}
-
-.gd-rules p::before {
-  content: '•';
-  position: absolute;
-  left: 0;
-  color: var(--text-soft);
-}
+/* Rules: as regrinhas sao uma lista compartilhada (components/GroupRules.css). */
 
 /* Loyalty */
 .gd-loyalty-intro {
@@ -602,7 +618,26 @@
     gap: 0.3rem;
   }
 
+  .gd-share-btn {
+    margin-top: 0.5rem;
+  }
+
   .gd-members-grid {
     gap: 1rem;
   }
 }
+
+/* Modo da credencial + vídeo demonstrativo (v1.0.112) */
+.gd-badge.mode-individual { background: #ede9fe; color: #5b21b6; }
+.gd-badge.mode-shared { background: #e0f2fe; color: #075985; }
+.gd-video { position: relative; aspect-ratio: 16/9; margin-top: 1rem; border-radius: 12px; overflow: hidden; }
+.gd-video iframe, .gd-video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* Como funciona em passos + selos de confiança */
+.gd-steps { list-style: none; display: grid; gap: .6rem; margin: 1rem 0; padding: 0; }
+.gd-step { display: flex; gap: .7rem; align-items: flex-start; }
+.gd-step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; background: var(--primary, #4f46e5); color: #fff; }
+.gd-trust-badges { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 1rem; }
+.gd-trust-badge { display: inline-flex; gap: .35rem; align-items: center; padding: .35rem .6rem; border-radius: 999px; font-size: .8rem; background: var(--surface-muted, #f3f4f6); color: var(--text, inherit); }
+
+.gd-compra-definitiva{border:1px solid #f59e0b;background:rgba(245,158,11,.12);border-radius:12px;padding:.8rem 1rem;margin:.8rem 0;font-size:.9rem}

@@ -1,32 +1,26 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, Check, BadgeCheck, Search, X, Bell, Pin, Star } from 'lucide-react';
+import { ChevronLeft, Check, BadgeCheck, Clock, Search, X, Bell, Pin, Star, Share2, Users, ChevronDown } from 'lucide-react';
 import { useAppDataContext } from '../../contexts/AppDataContext';
 import { supabase } from '../../lib/supabase';
-import { attachGroupOwners, fetchAdminPublicProfile } from '../../lib/publicProfiles';
 import { useAuth } from '../../hooks/useAuth';
+import { visibilityColumnAvailable } from '../../lib/groupVisibility';
+import { grupoEsgotado, grupoDesativado, grupoIndisponivel } from '../../lib/groupEstado';
+import GroupTags from '../../components/GroupTags';
+import MemberAvatar from '../../components/MemberAvatar';
+import WatchlistButton from '../../components/WatchlistButton';
+import PlatformHeroSlides from '../../components/PlatformHeroSlides';
+import RecentSubscribers from '../../components/RecentSubscribers';
+import CatalogBannerSlider from '../../components/CatalogBannerSlider';
+import TopicCards from '../../components/TopicCards';
+import { useEngagement } from '../../hooks/useEngagement';
+import { groupPriceSuffix } from '../../lib/subscriptionCycles';
+import { fetchRecentSubscribers } from '../../lib/dashboardInsights';
+import { CATEGORIAS as CATEGORIAS_CATALOG } from '../../lib/categorias';
+import logoImg from '../../assets/logo.png';
 import './Catalog.css';
 
-const CYCLE_LABELS = {
-  monthly: 'mês',
-  quarterly: 'trimestre',
-  semiannual: 'semestre',
-  annual: 'ano',
-};
-
-const CATEGORIES = [
-  { key: 'all', label: 'Todos', icon: '🔍' },
-  { key: 'streaming', label: 'Streaming', icon: '📺' },
-  { key: 'musica', label: 'Música', icon: '🎵' },
-  { key: 'ia', label: 'IA', icon: '🤖' },
-  { key: 'cursos', label: 'Cursos', icon: '🎓' },
-  { key: 'produtividade', label: 'Produtividade', icon: '💼' },
-  { key: 'ferramentas', label: 'Ferramentas', icon: '🛠' },
-  { key: 'leitura', label: 'Leitura', icon: '📚' },
-  { key: 'games', label: 'Games', icon: '🎮' },
-  { key: 'saude', label: 'Saúde', icon: '🏋️' },
-  { key: 'seguranca', label: 'Segurança', icon: '🔒' },
-];
+const CATEGORIES = CATEGORIAS_CATALOG;
 
 const CATEGORY_KEYWORDS = {
   streaming: ['filmes', 'series', 'video', 'streaming', 'tv', 'netflix', 'disney', 'max', 'prime', 'globoplay', 'paramount', 'apple tv', 'crunchyroll', 'mubi'],
@@ -45,16 +39,23 @@ const SORT_OPTIONS = [
   { key: 'popular', label: 'Mais populares' },
   { key: 'price_asc', label: 'Menor preço' },
   { key: 'price_desc', label: 'Maior preço' },
-  { key: 'spots', label: 'Mais vagas' },
   { key: 'newest', label: 'Mais recentes' },
 ];
+
+/**
+ * Avatar do membro no rodapé do card.
+ *
+ * Foto de perfil quando a pessoa tem uma; inicial do nome quando não tem
+ * (ou quando a foto não carrega — erro de URL/storage).
+ */
 
 function Catalog() {
   const { serviceId } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
-  const { streamingServices, getAvailableServices, isSubscribedToService } = useAppDataContext();
+  const { streamingServices, getAvailableServices, isSubscribedToService, groups } = useAppDataContext();
+  const { isWatching, toggleWatch, refreshWatchlist } = useEngagement();
 
   const [search, setSearch] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
@@ -63,9 +64,13 @@ function Catalog() {
   const [interestModal, setInterestModal] = useState(false);
   const [interestMsg, setInterestMsg] = useState('');
   const [interestSent, setInterestSent] = useState(false);
-  const [waitlistState, setWaitlistState] = useState('idle'); // idle|sending|done
+  const [shareCopied, setShareCopied] = useState(false);
   const [extraGroups, setExtraGroups] = useState([]);
-  const [adminUser, setAdminUser] = useState(null);
+  // Últimas assinaturas desta plataforma — alimenta o slide de prova social e a
+  // lista da lateral. Busca UMA vez e entrega para os dois lugares.
+  const [recentSubscribers, setRecentSubscribers] = useState([]);
+
+  const siteUrl = (import.meta.env.VITE_SITE_URL || 'https://dividepass.com').replace(/\/$/, '');
 
   const availableServices = getAvailableServices();
   const selectedService = serviceId
@@ -89,59 +94,69 @@ function Catalog() {
 
     let cancelled = false;
     const fetchGroups = async () => {
-      // Etapa 1: colunas seguras de groups; dono via public_profiles (sem e-mail).
-      // Etapa 2 (hotfix): sem embed de credencial pre-compra (nao era exibido).
-      const { data } = await supabase
+      // Grupo privado não aparece no catálogo público.
+      const hasVisibility = await visibilityColumnAvailable();
+      if (cancelled) return;
+      let query = supabase
         .from('groups')
         .select(`
-          id, service_id, owner_id, name, slug, tags, status, price_per_slot,
-          billing_cycle, available_cycles, max_size, has_slot_limit,
-          verified, is_official, created_at,
+          *,
           service:service_id (*),
-          members:group_members (id, user_id, status)
+          members:group_members (*, user:user_id (id, name, avatar_url)),
+          credential:group_credentials (*),
+          owner:owner_id (id, name, email, avatar_url, role)
         `)
         .eq('service_id', selectedService.id)
-        .in('status', ['open', 'forming']);
+        .in('status', ['open', 'forming', 'closed']);
+      if (hasVisibility) query = query.eq('visibility', 'public');
+      const { data } = await query;
+      // Grupo fechado só fica na vitrine se continuar ANUNCIADO (produto sem
+      // estoque ou indisponível no fornecedor): ele aparece como
+      // "GRUPO CHEIO", transparente e sem clique. Grupo fechado pelo dono
+      // continua fora do catálogo.
       if (!cancelled && data) {
-        const groupsWithOwners = await attachGroupOwners(data);
-        if (!cancelled) setExtraGroups(groupsWithOwners);
+        setExtraGroups(data.filter((g) => g.status !== 'closed' || grupoEsgotado(g)));
       }
     };
     fetchGroups();
     return () => { cancelled = true; };
   }, [selectedService, serviceId, availableServices]);
 
-  useEffect(() => {
-    const allGroups = [...(selectedService?.groups || []), ...extraGroups];
-    const hasNoOwner = allGroups.some(g => !g.owner);
-    if (!hasNoOwner || adminUser) return;
-    const fetchAdmin = async () => {
-      const data = await fetchAdminPublicProfile();
-      if (data) setAdminUser(data);
-    };
-    fetchAdmin();
-  }, [extraGroups, selectedService, adminUser]);
-
   const getActiveMembers = (group) =>
-    group.members?.filter(m => m.status === 'active').length || 0;
+    group.members?.filter(m => m.status === 'active' || m.status === 'pending').length || 0;
+
+  /**
+   * Últimas assinaturas da plataforma (prova social).
+   * A lista é a mesma que aparece no slide de destaque e na lateral direita.
+   */
+  useEffect(() => {
+    if (!selectedService?.id) {
+      setRecentSubscribers([]);
+      return undefined;
+    }
+    let alive = true;
+    fetchRecentSubscribers({ serviceId: selectedService.id, limit: 8 })
+      .then((result) => {
+        if (!alive) return;
+        setRecentSubscribers(result.items || []);
+      })
+      .catch(() => {
+        if (alive) setRecentSubscribers([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [selectedService?.id]);
 
   const getSpots = useCallback((group, service) => {
     if (group.has_slot_limit === false) return Infinity;
-    const maxSize = service?.max_group_size || group.max_size;
+    const maxSize = group.max_size || service?.max_group_size;
     return Math.max(0, maxSize - getActiveMembers(group));
   }, []);
 
   const isFull = (group, service) => {
     if (group.has_slot_limit === false) return false;
     return getSpots(group, service) === 0;
-  };
-
-  const formatCycleLabel = (group) => {
-    const availableCycles = group.available_cycles || [group.billing_cycle || 'monthly'];
-    if (availableCycles.length === 1) {
-      return { label: `/${CYCLE_LABELS[availableCycles[0]] || 'mês'}`, multi: false };
-    }
-    return { label: availableCycles.map(c => CYCLE_LABELS[c] || c).join(' / '), multi: true };
   };
 
   const handleInterest = async () => {
@@ -159,30 +174,39 @@ function Catalog() {
         console.error(error);
       }
       setInterestSent(true);
+      // O modal grava na mesma tabela da lista de espera compartilhada:
+      // sincroniza para o botão "Na lista de espera" aparecer na hora.
+      refreshWatchlist();
       setTimeout(() => { setInterestModal(false); setInterestSent(false); setInterestMsg(''); }, 2000);
     } catch (err) {
       console.error(err);
     }
   };
 
-  // Lista de espera com 1 clique (sem duplicar: unique service_id+user_id).
-  const handleWaitlistOneClick = async () => {
-    if (!selectedService) return;
-    if (!user) {
-      navigate('/register');
-      return;
+  const handleSharePlatform = async () => {
+    const link = `${siteUrl}/dashboard/catalog/${selectedService?.slug || selectedService?.id}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: 'DividePass',
+          text: `Veja os grupos da ${selectedService?.name || 'plataforma'} na DividePass`,
+          url: link,
+        });
+      } else {
+        await navigator.clipboard.writeText(link);
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 2000);
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(link);
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 2000);
+      } catch (err) {
+        console.error('Erro ao compartilhar catálogo:', err);
+      }
     }
-    if (waitlistState !== 'idle') return;
-    setWaitlistState('sending');
-    const { error } = await supabase
-      .from('group_interest')
-      .upsert({
-        service_id: selectedService.id,
-        user_id: user.id,
-        group_id: null,
-        message: null,
-      }, { onConflict: 'service_id, user_id', ignoreDuplicates: true });
-    setWaitlistState(error && error.code !== '23505' ? 'idle' : 'done');
   };
 
   const serviceData = selectedService
@@ -193,7 +217,41 @@ function Catalog() {
     if (fromContext.length > 0) return fromContext;
     return extraGroups;
   }, [serviceData?.groups, extraGroups]);
+  /**
+   * Grupo em destaque da plataforma.
+   *
+   * A ESCOLHA é do admin (estrela no painel de grupos) e fica gravada em
+   * `groups.featured_in_slide`. Como os grupos são lidos com `select('*')`,
+   * a coluna chega sozinha quando a migration é aplicada — antes disso o
+   * campo simplesmente não existe e nenhum slide de destaque aparece.
+   */
+  const featuredGroup = useMemo(
+    () => allServiceGroups.find((g) => g.featured_in_slide === true) || null,
+    [allServiceGroups]
+  );
+
   const alreadySubscribed = selectedService ? isSubscribedToService(serviceId) : false;
+
+  /**
+   * Preço da plataforma na listagem: o menor valor entre os grupos ABERTOS e
+   * o preço oficial (para mostrar o desconto). É o mesmo número que o slide
+   * de destaque usa.
+   */
+  const platformPricing = useMemo(() => {
+    const precos = allServiceGroups
+      .filter((g) => g.status === 'open' || g.status === 'forming')
+      .map((g) => Number(g.price_per_slot))
+      .filter((p) => Number.isFinite(p) && p > 0);
+
+    const fromPrice = precos.length ? Math.min(...precos) : 0;
+    const officialPrice = Number(selectedService?.official_price) || 0;
+    const savingsPct =
+      officialPrice > 0 && fromPrice > 0
+        ? Math.round(((officialPrice - fromPrice) / officialPrice) * 100)
+        : 0;
+
+    return { fromPrice, officialPrice, savingsPct, gruposAbertos: precos.length };
+  }, [allServiceGroups, selectedService?.official_price]);
 
   const filteredGroups = useMemo(() => {
     let result = allServiceGroups;
@@ -260,15 +318,52 @@ function Catalog() {
           Voltar
         </button>
 
+        {/* SLIDES (TARJAS) — a oferta, a prova social e os grupos prontos.
+            Vem ANTES da grade: quem abre a página precisa entender em 2
+            segundos quanto custa e se vale a pena. */}
+        <PlatformHeroSlides
+          service={selectedService}
+          groups={allServiceGroups}
+          recent={recentSubscribers}
+          fromPrice={platformPricing.fromPrice}
+          officialPrice={platformPricing.officialPrice}
+          featuredGroup={featuredGroup}
+        />
+
         <div className="catalog-detail-header">
-          <div className="page-header">
+          <div className="page-header catalog-platform-title">
+            {selectedService.icon_url && (
+              <img
+                src={selectedService.icon_url}
+                alt=""
+                className="catalog-platform-logo"
+              />
+            )}
             <h1>{selectedService.fullName || selectedService.name}</h1>
-            <p>Escolha um grupo para fazer parte do rateio.</p>
           </div>
-          <button className="btn-interest-header" onClick={() => setInterestModal(true)}>
-            <Bell size={16} />
-            Lista de Espera
-          </button>
+          <div className="catalog-detail-actions">
+            <button className="btn-interest-header btn-share-header" onClick={handleSharePlatform}>
+              {shareCopied ? <Check size={16} /> : <Share2 size={16} />}
+              {shareCopied ? 'Link copiado' : 'Compartilhar plataforma'}
+            </button>
+            {/* Lista de espera: se a pessoa já está na lista, o botão sai dela.
+                Se não está, abre o modal (que aceita uma mensagem). */}
+            {isWatching(selectedService.id) ? (
+              <button
+                className="btn-interest-header"
+                onClick={() => toggleWatch(selectedService.id)}
+                title="Você será avisado(a) quando abrir uma vaga. Clique para sair da lista."
+              >
+                <Check size={16} />
+                Na lista de espera
+              </button>
+            ) : (
+              <button className="btn-interest-header" onClick={() => setInterestModal(true)}>
+                <Bell size={16} />
+                Lista de Espera
+              </button>
+            )}
+          </div>
         </div>
 
         {alreadySubscribed && (
@@ -298,170 +393,246 @@ function Catalog() {
             <button
               className={`filter-btn ${verifiedOnly ? 'active' : ''}`}
               onClick={() => setVerifiedOnly(!verifiedOnly)}
+              aria-pressed={verifiedOnly}
             >
               <BadgeCheck size={14} />
               Verificados
             </button>
-            <select
-              className="sort-select"
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value)}
-            >
-              {SORT_OPTIONS.map(opt => (
-                <option key={opt.key} value={opt.key}>{opt.label}</option>
-              ))}
-            </select>
+            <span className="sort-select-wrap">
+              <select
+                className="sort-select"
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value)}
+                aria-label="Ordenar grupos"
+              >
+                {SORT_OPTIONS.map(opt => (
+                  <option key={opt.key} value={opt.key}>{opt.label}</option>
+                ))}
+              </select>
+              <ChevronDown size={14} className="sort-select-chevron" />
+            </span>
           </div>
         </div>
 
-        {!search && !filteredGroups.some(g => getSpots(g, selectedService) > 0) && (
-          <div className="waitlist-cta">
-            <div>
-              <h3>{filteredGroups.length === 0
-                ? `Ainda não há grupo aberto de ${selectedService.name}`
-                : `Os grupos de ${selectedService.name} estão esgotados`}</h3>
+        {filteredGroups.length === 0 && (
+          <div className="empty-groups">
+            <p>Nenhum grupo encontrado{search ? ' para sua busca' : ''}.</p>
+            <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => setInterestModal(true)}>
+              <Bell size={16} /> Solicitar Novo Grupo
+            </button>
+            {/* Serviço sem grupo: a pessoa salva o serviço e avisa quando abrir vaga. */}
+            <div className="catalog-watch-suggestion">
+              <WatchlistButton
+                serviceId={selectedService.id}
+                block
+                onToggle={refreshWatchlist}
+              />
               <p>
-                Entre na lista de espera: quando juntarmos interessados suficientes,
-                abrimos um novo grupo e avisamos você primeiro.
+                Salve serviços que ainda não têm grupos disponíveis e receba
+                alertas quando aparecer uma oportunidade.
               </p>
             </div>
-            {waitlistState === 'done' ? (
-              <span className="waitlist-done"><Check size={18} /> Você está na lista de espera!</span>
-            ) : (
-              <button
-                className="btn btn-primary waitlist-btn"
-                onClick={handleWaitlistOneClick}
-                disabled={waitlistState === 'sending'}
-              >
-                <Bell size={16} />
-                {user ? 'Quero entrar na lista de espera' : 'Cadastre-se para entrar na lista de espera'}
-              </button>
-            )}
           </div>
         )}
 
-        {filteredGroups.length === 0 && search && (
-          <div className="empty-groups">
-            <p>Nenhum grupo encontrado para sua busca.</p>
-          </div>
-        )}
-
-        <div className="groups-grid">
+        {/* COLUNAS: a grade de grupos (o que a pessoa veio fazer) + a lateral
+            com a prova social. No celular a lateral cai para baixo. */}
+        <div className="plat-layout">
+          <div className="groups-grid">
           {filteredGroups.map(group => {
             const activeMembers = getActiveMembers(group);
-            const spots = getSpots(group, selectedService);
             const full = isFull(group, selectedService);
+            // Sem estoque no fornecedor: o grupo aparece, mas não entra mais
+            // gente (mesma coisa de um grupo cheio).
+            const esgotado = grupoIndisponivel(group);
+            const desativado = grupoDesativado(group);
             const hasSlotLimit = group.has_slot_limit !== false;
-            const maxSize = hasSlotLimit ? (selectedService.max_group_size || group.max_size) : null;
-            const cycleInfo = formatCycleLabel(group);
+            const maxSize = hasSlotLimit ? (group.max_size || selectedService.max_group_size) : null;
+            // Rodapé do card: até 4 retratos. Quem tem foto de perfil vem
+            // primeiro (fica mais bonito); quem não tem cai na inicial/letra.
+            const activeMembersList = (group.members || []).filter(m => m.status === 'active');
+            const memberAvatars = [...activeMembersList]
+              .sort((a, b) => Number(Boolean(b.user?.avatar_url)) - Number(Boolean(a.user?.avatar_url)))
+              .slice(0, 4);
+            const hiddenMembers = Math.max(0, activeMembersList.length - memberAvatars.length);
+            // Desconto do grupo contra o preço oficial da plataforma.
+            const precoGrupo = Number(group.price_per_slot) || 0;
+            const oficialGrupo = Number(selectedService?.official_price) || 0;
+            const descontoGrupo =
+              oficialGrupo > 0 && precoGrupo > 0
+                ? Math.round(((oficialGrupo - precoGrupo) / oficialGrupo) * 100)
+                : 0;
 
             return (
               <div
                 key={group.id}
-                className={`group-card ${full ? 'group-card-full' : ''}`}
-                style={{ cursor: 'pointer' }}
-                onClick={() => navigate(`/dashboard/groups/${group.slug || group.id}`)}
+                className={`group-card ${full ? 'group-card-full' : ''} ${esgotado ? 'group-card-esgotado' : ''} ${desativado ? 'group-card-desativado' : ''} ${group.verified ? 'is-verified' : ''}`}
+                style={{ cursor: esgotado ? 'not-allowed' : 'pointer' }}
+                onClick={() => {
+                  // "Esgotado" (sem estoque ou desativado pela fornecedor) NÃO é
+                  // clicável: não dá para entrar nem comprar. O card fica
+                  // visível para a pessoa saber que o produto existe.
+                  if (esgotado) return;
+                  navigate(`/dashboard/groups/${group.slug || group.id}`);
+                }}
               >
-                <div className="group-card-header">
-                  <h3>
-                    {group.name}
-                    {group.verified && (
-                      <span className="verified-badge" title="Grupo verificado pela DividePass">
-                        <BadgeCheck size={20} />
-                      </span>
-                    )}
-                  </h3>
-                  <div className="group-card-tags">
-                    {full ? (
-                      <span className="tag tag-full">Esgotado</span>
-                    ) : hasSlotLimit ? (
-                      <span className="tag tag-open">
-                        {spots} {spots === 1 ? 'vaga' : 'vagas'}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="group-card-body">
-                  {hasSlotLimit ? (
-                    <div className="group-progress">
-                      <div className="progress-bar">
-                        <div
-                          className="progress-fill"
-                          style={{
-                            width: `${maxSize > 0 ? (activeMembers / maxSize) * 100 : 0}%`,
-                            backgroundColor: full ? '#EF4444' : 'var(--economy)'
-                          }}
-                        />
-                      </div>
-                      <span className="progress-text">
+                {/* Top Section: Photo + Name + Stats */}
+                <div className="gc-top">
+                  {group.photo_url ? (
+                    <div className="gc-photo">
+                      <img src={group.photo_url} alt={group.name} />
+                    </div>
+                  ) : (
+                    <div className="gc-photo gc-photo-placeholder" style={{ backgroundColor: group.service?.color || selectedService?.color || '#4F46E5' }}>
+                      {group.service?.icon_url || selectedService?.icon_url ? (
+                        <img src={group.service?.icon_url || selectedService?.icon_url} alt="" />
+                      ) : (
+                        <span>{group.service?.icon || selectedService?.icon || group.name?.[0]?.toUpperCase()}</span>
+                      )}
+                    </div>
+                  )}
+                  <div className="gc-info">
+                    <div className="gc-name-row">
+                      <h3>{group.name}</h3>
+                      {group.approval_status === 'pending' && (
+                        <span className="gc-awaiting" title="Aguardando aprovação da equipe DividePass">
+                          <Clock size={13} /> Aguardando aprovação
+                        </span>
+                      )}
+                      {/* Grupo CHEIO: o aviso fica NA LINHA DO NOME, na outra
+                          extremidade do card. Antes ele vivia numa row
+                          inteira no rodapé (junto com "Ver detalhes"), que
+                          ocupava a tela sem dizer nada de novo. */}
+                      {full && !esgotado && (
+                        <span className="gc-cheio" title="Grupo lotado: não sobrou vaga">
+                          CHEIO
+                        </span>
+                      )}
+                      {/* Indisponível (sem estoque ou o fornecedor tirou do
+                          cardápio): o card fica transparente e NÃO é clicável
+                          — a pessoa vê que o produto existe e que não dá
+                          para entrar agora. O rótulo é o mesmo do grupo
+                          lotado, de propósito: a vitrine não mostra
+                          "Na vitrine" (não há selo nos grupos disponíveis). */}
+                      {esgotado && (
+                        <span className="gc-cheio" title={desativado ? 'Indisponível no momento' : 'Sem estoque no momento'}>
+                          GRUPO CHEIO
+                        </span>
+                      )}
+                    </div>
+                    <div className="gc-stats-row">
+                      <span className="gc-members">
                         {activeMembers} de {maxSize} membros
                       </span>
+                      <span className="gc-ref">#{group.slug || group.id.slice(0, 6).toUpperCase()}</span>
                     </div>
-                  ) : (
-                    <div className="group-progress">
-                      <span className="progress-text">
-                        {activeMembers} {activeMembers === 1 ? 'membro' : 'membros'}
-                      </span>
-                    </div>
-                  )}
+                    <GroupTags group={group} size="sm" hideEsgotado className="gc-tags" />
+                  </div>
+                </div>
 
-                  <div className="group-price">
-                    <span className="price-label">A partir de</span>
-                    <span className="price-value">
+                <div className="gc-divider" />
+
+                {/* Price Section */}
+                <div className="gc-price">
+                  <div className="gc-price-main">
+                    <span className="gc-price-label">A partir de</span>
+                    <span className="gc-price-value">
                       R$ {Number(group.price_per_slot).toFixed(2).replace('.', ',')}
-                      <small className={cycleInfo.multi ? 'price-cycle-multi' : ''}>{cycleInfo.label}</small>
+                      <small>{groupPriceSuffix(group)}</small>
                     </span>
                   </div>
-
-                  {group.is_official ? (
-                    <div className="group-card-creator official">
-                      {adminUser?.avatar_url ? (
-                        <img src={adminUser.avatar_url} alt="" className="group-card-creator-avatar" />
-                      ) : (
-                        <div className="group-card-creator-avatar-placeholder">DP</div>
-                      )}
-                      <span>Criado por: <strong>DividePass</strong></span>
-                      <span className="group-card-official-seal">
-                        <BadgeCheck size={12} /> Oficial
-                      </span>
-                    </div>
-                  ) : group.owner ? (
-                    <div className="group-card-creator">
-                      {group.owner.avatar_url ? (
-                        <img src={group.owner.avatar_url} alt="" className="group-card-creator-avatar" />
-                      ) : (
-                        <div className="group-card-creator-avatar-placeholder">
-                          {(group.owner.name || 'U')[0].toUpperCase()}
-                        </div>
-                      )}
-                      <span>Criado por: <strong>{group.owner.name || 'Admin'}</strong></span>
-                    </div>
-                  ) : adminUser ? (
-                    <div className="group-card-creator official">
-                      {adminUser.avatar_url ? (
-                        <img src={adminUser.avatar_url} alt="" className="group-card-creator-avatar" />
-                      ) : (
-                        <div className="group-card-creator-avatar-placeholder">DP</div>
-                      )}
-                      <span>Criado por: <strong>DividePass</strong></span>
-                      <span className="group-card-official-seal">
-                        <BadgeCheck size={12} /> Oficial
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="group-card-creator official">
-                      <div className="group-card-creator-avatar-placeholder">DP</div>
-                      <span>Criado por: <strong>DividePass</strong></span>
-                      <span className="group-card-official-seal">
-                        <BadgeCheck size={12} /> Oficial
-                      </span>
-                    </div>
+                  {descontoGrupo > 0 && (
+                    <span className="gc-off">-{descontoGrupo}%</span>
                   )}
                 </div>
+
+                {descontoGrupo > 0 && oficialGrupo > 0 && (
+                  <span className="gc-price-old">
+                    <s>R$ {oficialGrupo.toFixed(2).replace('.', ',')}</s> no site oficial
+                  </span>
+                )}
+
+                <div className="gc-divider" />
+
+                {/* Bottom Section: Members + Creator */}
+                <div className="gc-bottom">
+                  <div className="gc-member-avatars">
+                    {memberAvatars.map((m, i) => (
+                      <MemberAvatar
+                        key={m.user_id || m.id || i}
+                        member={m}
+                        className="gc-member-avatar"
+                        style={{ zIndex: memberAvatars.length - i }}
+                      />
+                    ))}
+                    {hiddenMembers > 0 && (
+                      <div
+                        className="gc-member-avatar gc-member-more"
+                        title={`+${hiddenMembers} ${hiddenMembers === 1 ? 'membro' : 'membros'} — veja todos na página do grupo`}
+                      >
+                        +{hiddenMembers}
+                      </div>
+                    )}
+                    {memberAvatars.length === 0 && (
+                      <div className="gc-member-avatar gc-member-avatar-empty" title="Nenhum membro ainda">
+                        <span>?</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="gc-creator">
+                    {group.is_official || !group.owner_id ? (
+                      <>
+                        <img src={logoImg} alt="DividePass" className="gc-creator-avatar gc-creator-logo" />
+                        <span>Criado por: <strong>DividePass</strong></span>
+                        <span className="gc-official-badge">
+                          <BadgeCheck size={12} /> Oficial
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {group.owner?.avatar_url ? (
+                          <img src={group.owner.avatar_url} alt="" className="gc-creator-avatar" />
+                        ) : (
+                          <div className="gc-creator-avatar">
+                            {(group.owner?.name || 'U')[0].toUpperCase()}
+                          </div>
+                        )}
+                        <span>Criado por: <strong>{group.owner?.name || 'Admin'}</strong></span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* SEM ROW DE RODAPÉ.
+                    A row final ("Grupo lotado | Ver detalhes") repetia uma
+                    informação que agora está no topo do card (tag CHEIO) e
+                    empurrava a listagem para baixo. O card inteiro já é
+                    clicável: tocar nele abre o grupo. */}
               </div>
             );
           })}
+          </div>
+
+          {/* LATERAL: prova social (quem já entrou nesta plataforma) */}
+          <aside className="plat-side">
+            <RecentSubscribers
+              items={recentSubscribers}
+              serviceName={selectedService.name}
+              limit={8}
+            />
+
+            {recentSubscribers.length > 0 && (
+              <div className="plat-side-note">
+                <Users size={14} />
+                <span>
+                  <strong>{recentSubscribers.length}</strong>{' '}
+                  {recentSubscribers.length === 1 ? 'pessoa entrou' : 'pessoas entraram'} nesta
+                  plataforma recentemente. Entre antes que o grupo lote.
+                </span>
+              </div>
+            )}
+          </aside>
         </div>
 
         {interestModal && (
@@ -504,6 +675,17 @@ function Catalog() {
         <p>Assine novos serviços dividindo o valor com outras pessoas.</p>
       </div>
 
+      {/* Vitrine do topo — banners (ofertas dos parceiros e plataformas em
+          alta). No celular é um carrossel de arraste. */}
+      <CatalogBannerSlider services={streamingServices} groups={groups} />
+
+      {/* Tópicos — cards pequenos que rolam pro lado e filtram a grade. */}
+      <TopicCards
+        topics={CATEGORIES}
+        selected={selectedCategory}
+        onSelect={handleCategoryChange}
+      />
+
       <div className="catalog-toolbar">
         <div className="catalog-search-wrap">
           <Search size={16} />
@@ -521,19 +703,6 @@ function Catalog() {
         </div>
       </div>
 
-      <div className="category-filter-bar">
-        {CATEGORIES.map(cat => (
-          <button
-            key={cat.key}
-            className={`category-pill ${selectedCategory === cat.key ? 'active' : ''}`}
-            onClick={() => handleCategoryChange(cat.key)}
-          >
-            <span className="category-pill-icon">{cat.icon}</span>
-            <span className="category-pill-label">{cat.label}</span>
-          </button>
-        ))}
-      </div>
-
       {filteredServices.length === 0 ? (
         <div className="empty-groups">
           <p>Nenhum serviço encontrado para "{search || CATEGORIES.find(c => c.key === selectedCategory)?.label}".</p>
@@ -545,13 +714,13 @@ function Catalog() {
         <div className="catalog-grid">
           {filteredServices.map((service, index) => {
             const subscribed = isSubscribedToService(service.id);
-            const catInfo = CATEGORIES.find(c => c.key === service.category);
 
             return (
               <div
                 className={`catalog-card ${subscribed ? 'subscribed' : ''} ${service.pinned ? 'catalog-card-pinned' : ''} ${service.featured ? 'catalog-card-featured' : ''}`}
                 key={service.id}
                 style={{ animationDelay: `${index * 0.06}s` }}
+                onClick={() => navigate(`/dashboard/catalog/${service.slug || service.id}`)}
               >
                 <div className="catalog-header" style={{ backgroundColor: service.color }}>
                   {service.icon_url ? (
@@ -570,20 +739,7 @@ function Catalog() {
                     </div>
                   )}
                 </div>
-                <div className="catalog-body">
-                  <h3>{service.name}</h3>
-                  {catInfo && (
-                    <span className="category-badge">
-                      {catInfo.icon} {catInfo.label}
-                    </span>
-                  )}
-                  <Link
-                    to={`/dashboard/catalog/${service.slug || service.id}`}
-                    className={`catalog-btn ${subscribed ? 'catalog-btn-subscribed' : 'catalog-btn-primary'}`}
-                  >
-                    {subscribed ? 'Já Assinado' : 'Assinar Agora'}
-                  </Link>
-                </div>
+                <span className="catalog-service-name">{service.name}</span>
               </div>
             );
           })}

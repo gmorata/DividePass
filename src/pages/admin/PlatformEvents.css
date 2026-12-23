@@ -1,0 +1,430 @@
+.platform-events-page {
+  padding: 0;
+}
+
+.pe-header {
+  margin-bottom: 1.5rem;
+}
+
+.pe-header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pe-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 3rem;
+  color: #6b7280;
+}
+
+.pe-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 4rem;
+  color: #6b7280;
+}
+
+.pe-link {
+  color: var(--primary, #4F46E5);
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.pe-link:hover {
+  color: var(--secondary, #818CF8);
+  text-decoration: underline;
+}
+
+/* ==================== GROUPS TABLE ==================== */
+.groups-list-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.groups-list-table th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9ca3af;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.groups-list-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.groups-list-table tr:hover {
+  background: rgba(255,255,255,0.02);
+}
+
+.group-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.group-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.group-thumb-placeholder {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.official-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  background: #1e3a5f;
+  color: #60a5fa;
+  vertical-align: middle;
+}
+
+.owner-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.owner-cell small {
+  color: #9ca3af;
+  font-size: 0.75rem;
+}
+
+.plan-badge {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  text-transform: capitalize;
+}
+
+.entrance-badge {
+  color: #f59e0b;
+  font-weight: 500;
+}
+
+.slug-code {
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  font-family: monospace;
+  color: #9ca3af;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.status-badge.active {
+  background: #052e16;
+  color: #6ee7b7;
+}
+
+.status-badge.pending {
+  background: #451a03;
+  color: #fcd34d;
+}
+
+.status-badge.rejected,
+.status-badge.cancelled {
+  background: #450a0a;
+  color: #fca5a5;
+}
+
+/* Modal */
+.pe-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  z-index: 1000;
+}
+
+.pe-viewer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 520px;
+  max-width: 95vw;
+  background: #ffffff;
+  border-left: 1px solid var(--border);
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .pe-viewer-panel {
+  background: #0f172a;
+}
+
+.pe-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pe-viewer-header h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.pe-viewer-close {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pe-viewer-close:hover {
+  color: var(--text);
+  background: var(--bg-secondary, rgba(255,255,255,0.05));
+}
+
+.pe-viewer-body {
+  padding: 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.pe-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.pe-detail-item label {
+  display: block;
+  font-size: 0.75rem;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .pe-detail-item label {
+  color: #9ca3af;
+}
+
+.pe-detail-item span {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+[data-theme="dark"] .pe-detail-item span {
+  color: #e2e8f0;
+}
+
+.pe-detail-divider {
+  grid-column: 1 / -1;
+  height: 1px;
+  background: #e5e7eb;
+  margin: 0.25rem 0;
+}
+
+[data-theme="dark"] .pe-detail-divider {
+  background: #374151;
+}
+
+/* ==================== TABLE CELLS ==================== */
+.date-cell {
+  font-size: 0.82rem;
+  color: var(--text-muted, rgba(255,255,255,0.4));
+  white-space: nowrap;
+}
+
+.actions-cell {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.action-btn {
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border, rgba(255,255,255,0.08));
+  background: rgba(255,255,255,0.04);
+  color: var(--text, #e2e8f0);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.action-btn:hover {
+  background: rgba(255,255,255,0.08);
+}
+
+.action-btn.success {
+  color: #34d399;
+  border-color: rgba(16,185,129,0.25);
+}
+
+.action-btn.success:hover {
+  background: rgba(16,185,129,0.1);
+}
+
+.action-btn.danger {
+  color: #f87171;
+  border-color: rgba(239,68,68,0.25);
+}
+
+.action-btn.danger:hover {
+  background: rgba(239,68,68,0.1);
+}
+
+.action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .pe-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pe-viewer-panel {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .groups-list-table {
+    font-size: 0.8rem;
+  }
+
+  .groups-list-table th,
+  .groups-list-table td {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .actions-cell {
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .action-btn {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .pe-viewer-panel {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .pe-viewer-body {
+    padding: 1rem;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Celular — a página de eventos é uma folha de largura inteira.
+   ───────────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  .pe-header {
+    margin-bottom: 1rem;
+  }
+
+  .pe-header h1 {
+    font-size: 1.2rem;
+  }
+
+  .pe-header p {
+    font-size: 0.8rem;
+  }
+
+  /* A tabela rola de lado, mas a primeira coluna fica grudada: o
+     operador vê o nome do grupo enquanto arrasta. */
+  .admin-content .table-responsive {
+    -webkit-overflow-scrolling: touch;
+    /* Sombras nas bordas: sinaliza que há mais coluna fora da tela. */
+    background:
+      linear-gradient(to right, var(--surface) 30%, rgba(0, 0, 0, 0)) left center / 24px 100% no-repeat,
+      linear-gradient(to left, var(--surface) 30%, rgba(0, 0, 0, 0)) right center / 24px 100% no-repeat;
+    background-attachment: local, local;
+  }
+
+  .groups-list-table th:first-child,
+  .groups-list-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: 1px 0 0 var(--border);
+  }
+
+  .groups-list-table th:first-child {
+    background: var(--bg-secondary, #0d1117);
+    z-index: 2;
+  }
+
+  .groups-list-table td {
+    padding: 0.45rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .groups-list-table th {
+    padding: 0.45rem 0.7rem;
+    font-size: 0.66rem;
+  }
+}

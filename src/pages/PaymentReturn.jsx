@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { CheckCircle, XCircle, Clock, Loader2, ArrowRight, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAppDataContext } from '../contexts/AppDataContext';
+import { useAuth } from '../hooks/useAuth';
+import { reportGoogleAdsConversion } from '../lib/googleAds';
 import logoImg from '../assets/logo.png';
 import './PaymentReturn.css';
 
@@ -10,10 +12,13 @@ function PaymentReturn() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { streamingServices } = useAppDataContext();
+  const { profile } = useAuth();
   const [status, setStatus] = useState('loading');
   const [serviceId, setServiceId] = useState(null);
   const [groupName, setGroupName] = useState('');
+  const [amount, setAmount] = useState(1);
   const [error, setError] = useState('');
+  const conversionSentRef = useRef(false);
 
   const paymentId = searchParams.get('payment_id') || searchParams.get('collection_id');
   const externalReference = searchParams.get('external_reference');
@@ -47,6 +52,7 @@ function PaymentReturn() {
 
         setServiceId(data.service_id);
         setGroupName(data.group_name || '');
+        setAmount(Number(data.amount || data.value || 1));
 
         if (data.status === 'approved' || mpStatus === 'approved') {
           setStatus('success');
@@ -63,6 +69,19 @@ function PaymentReturn() {
 
     verifyPayment();
   }, [paymentId, externalReference, mpStatus]);
+
+  useEffect(() => {
+    if (status !== 'success' || conversionSentRef.current) return;
+    const transactionId = paymentId || externalReference || '';
+    const sent = reportGoogleAdsConversion({
+      value: amount,
+      currency: 'BRL',
+      transactionId,
+      key: transactionId || `payment-return:${externalReference || 'unknown'}`,
+      attribution: profile,
+    });
+    conversionSentRef.current = sent || conversionSentRef.current;
+  }, [status, paymentId, externalReference]);
 
   const renderContent = () => {
     const svc = serviceId ? streamingServices.find(s => s.id === serviceId) : null;

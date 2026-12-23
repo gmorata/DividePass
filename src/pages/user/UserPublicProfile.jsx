@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2, Shield, Users, Calendar, ExternalLink } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { statusGrupoLabel } from '../../lib/groupEstado';
 import './UserPublicProfile.css';
 
 function UserPublicProfile() {
@@ -14,11 +15,9 @@ function UserPublicProfile() {
 
   useEffect(() => {
     const load = async () => {
-      // Etapa 1: perfil de terceiro via public_profiles. A view nao expoe
-      // created_at, entao "membro desde" deixa de ser exibido (ver render).
       const { data: userData, error: userErr } = await supabase
-        .from('public_profiles')
-        .select('id, name, nickname, avatar_url, role')
+        .from('users')
+        .select('id, name, avatar_url, nickname, created_at, role')
         .eq('id', userId)
         .single();
 
@@ -133,13 +132,11 @@ function UserPublicProfile() {
             {profile.role === 'admin' && <span className="up-official-badge">✓ Oficial</span>}
           </h1>
           {profile.nickname && <p className="up-full-name">{profile.name}</p>}
-          {profile.created_at && (
-            <div className="up-meta">
-              <span className="up-meta-item">
-                <Calendar size={14} /> {getMemberSince(profile.created_at)}
-              </span>
-            </div>
-          )}
+          <div className="up-meta">
+            <span className="up-meta-item">
+              <Calendar size={14} /> {getMemberSince(profile.created_at)}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -178,7 +175,7 @@ function UserPublicProfile() {
                     <p>{group.service?.full_name || group.service?.name}</p>
                     <div className="up-group-meta">
                       <span className={`up-group-status ${group.status}`}>
-                        {group.status === 'open' ? 'Aberto' : group.status === 'forming' ? 'Formando' : 'Fechado'}
+                        {statusGrupoLabel(group)}
                       </span>
                       <span className="up-group-members">
                         {activeCount}/{maxMembers} membros
