@@ -5,16 +5,38 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/set-version.mjs",
     "build": "vite build",
+    "version:show": "node scripts/set-version.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "node server.js",
+    "heroku-postbuild": "vite build",
+    "pulse:config": "node scripts/configurar-pulse.mjs",
+    "pulse:publicar": "node scripts/publicar-functions.mjs --only=pulse-admin,pulse-entrega,pulse-webhook,pulse-poll --real",
+    "pulse:test": "node scripts/pulse-teste.mjs",
+    "pulse:dry-run": "node scripts/pulse-dry-run.mjs",
+    "pulse:qa": "node scripts/qa-pulse-sync.mjs",
+    "pulse:bundle": "node scripts/conferir-bundle-pulse.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",
+    "@tailwindcss/vite": "^4.3.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "jsqr": "^1.4.0",
+    "lightningcss": "^1.33.0",
     "lucide-react": "^1.18.0",
+    "motion": "^14.9.0",
+    "qrcode.react": "^4.2.0",
+    "radix-ui": "^1.8.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "react-router-dom": "^7.17.0"
+    "react-router-dom": "^7.17.0",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.0",
+    "tailwindcss": "^4.3.4",
+    "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -25,6 +47,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
+    "playwright": "^1.62.1",
     "vite": "^8.0.12"
   }
 }
