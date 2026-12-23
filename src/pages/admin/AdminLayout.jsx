@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
   Megaphone,
   Menu,
+  Search,
   MessageSquare,
   PiggyBank,
   Plug,
@@ -42,6 +43,7 @@ import logoImg from '../../assets/logo.png';
 import './AdminLayout.css';
 // Contrato de densidade do painel no celular — vale para todas as páginas.
 import './admin-responsive.css';
+import './admin-ux.css';
 
 /**
  * Navegação do admin agrupada por INTENÇÃO DE USO, não por tabela do banco.
@@ -138,6 +140,7 @@ function AdminLayout() {
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navQuery, setNavQuery] = useState('');
   const [newFeedbackCount, setNewFeedbackCount] = useState(0);
   // Acordeão: uma seção aberta por vez. Começa na seção da página atual
   // (senão o admin cai no painel com o menu todo fechado, sem pista de onde está).
@@ -185,6 +188,11 @@ function AdminLayout() {
     navigate('/');
   };
 
+  const visibleSections = useMemo(() => {
+    const q = navQuery.trim().toLowerCase();
+    if (!q) return NAV_SECTIONS;
+    return NAV_SECTIONS.map(sec => ({...sec, items: sec.items.filter(i => i.label.toLowerCase().includes(q) || sec.label.toLowerCase().includes(q))})).filter(sec => sec.items.length);
+  }, [navQuery]);
   const current = useMemo(() => matchItem(location.pathname), [location.pathname]);
   const tabs = current ? SECTION_TABS[current.item.to] : null;
 
@@ -210,9 +218,11 @@ function AdminLayout() {
           </span>
         </Link>
 
+        <div className="admin-nav-search"><Search size={15} aria-hidden /><input value={navQuery} onChange={e=>setNavQuery(e.target.value)} placeholder="Buscar no painel…" aria-label="Buscar no painel" /></div>
         <nav className="admin-nav" aria-label="Navegação do admin">
-          {NAV_SECTIONS.map((section, sectionIndex) => {
-            const open = openSection === section.label;
+          {visibleSections.length===0 && <p className="admin-nav-empty">Nada encontrado para “{navQuery}”.</p>}
+          {visibleSections.map((section, sectionIndex) => {
+            const open = navQuery.trim() ? true : openSection === section.label;
             const hasActive = current?.section.label === section.label;
             const SectionIcon = section.icon;
 

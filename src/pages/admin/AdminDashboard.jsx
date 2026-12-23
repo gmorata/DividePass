@@ -24,6 +24,7 @@ import { supabase } from '../../lib/supabase';
 import { getRecurrenceMonths } from '../../lib/expenseRecurrence';
 import DrilldownModal from '../../components/DrilldownModal';
 import EvolutionSection from './EvolutionSection';
+import OperatorCheckQueue from './OperatorCheckQueue';
 import './AdminDashboard.css';
 
 const CATEGORY_LABELS = {
@@ -662,6 +663,8 @@ function MetricCard({ card, onDrill, onNavigate }) {
 function AdminDashboard() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [showAllPending, setShowAllPending] = useState(false);
+  const [showMore, setShowMore] = useState(() => localStorage.getItem('dp-admin-show-more') === '1');
   const [metrics, setMetrics] = useState({
     totalUsers: 0,
     activeSubscriptions: 0,
@@ -688,6 +691,7 @@ function AdminDashboard() {
   const [criticalTickets, setCriticalTickets] = useState([]);
   const [pendingGroups, setPendingGroups] = useState([]);
   const [approvingGroup, setApprovingGroup] = useState(null);
+  const [checkPending, setCheckPending] = useState(null);
   const [pending, setPending] = useState({
     failedPayments: 0,
     onboardingPending: 0,
@@ -1079,7 +1083,7 @@ function AdminDashboard() {
      "paid". O sub do card mostra confirmados e pendentes. */
   const paymentsPaid = payments.filter((p) => p.status === 'paid');
   const paymentsPending = payments.filter((p) => p.status === 'pending');
-  const queueTotal = queue.length + pendingGroups.length;
+  const queueTotal = queue.length + pendingGroups.length + (checkPending || 0);
 
   const financeCards = [
     {
@@ -1202,6 +1206,9 @@ function AdminDashboard() {
           )}
         </div>
 
+        {/* O mais importante: cliente pagou e ingressou — conferir e dar OK. */}
+        <OperatorCheckQueue onPendingChange={setCheckPending} />
+
         {/* Grupos criados por usuário: o primeiro item da fila, com a
             aprovação na mão. O nome do grupo leva ao gerenciamento dele. */}
         {pendingGroups.length > 0 && (
@@ -1220,7 +1227,7 @@ function AdminDashboard() {
               </button>
             </div>
             <ul className="queue-groups-list">
-              {pendingGroups.map((group) => (
+              {(showAllPending ? pendingGroups : pendingGroups.slice(0, 4)).map((group) => (
                 <li key={group.id} className="queue-group-row">
                   <button
                     type="button"
@@ -1248,15 +1255,20 @@ function AdminDashboard() {
                 </li>
               ))}
             </ul>
+            {pendingGroups.length > 4 && (
+              <button type="button" className="queue-show-more" onClick={() => setShowAllPending(v => !v)}>
+                {showAllPending ? 'Mostrar menos' : `Mostrar mais ${pendingGroups.length - 4} grupo(s) aguardando`}
+              </button>
+            )}
           </div>
         )}
 
-        {queue.length === 0 && pendingGroups.length === 0 ? (
+        {queue.length === 0 && pendingGroups.length === 0 && checkPending === 0 ? (
           <div className="queue-empty">
             <CheckCircle2 size={20} />
             <div>
               <strong>Nada esperando você agora.</strong>
-              <span>Sem tickets críticos, sem falhas de pagamento e sem onboarding travado.</span>
+              <span>Pagamentos conferidos, sem tickets críticos e sem falhas de pagamento.</span>
             </div>
           </div>
         ) : (
@@ -1296,6 +1308,12 @@ function AdminDashboard() {
         </div>
       </section>
 
+      <div className="dash-collapse">
+        <button type="button" className="dash-collapse-head" aria-expanded={showMore} onClick={() => { const v=!showMore; setShowMore(v); localStorage.setItem('dp-admin-show-more', v?'1':'0'); }}>
+          <strong>Mais detalhes</strong>
+          <span>{showMore ? 'Ocultar crescimento, evolução e atividade ⌃' : 'Crescimento, evolução, suporte e atividade ⌄'}</span>
+        </button>
+        {showMore && <div className="dash-collapse-body">
       {/* ── Crescimento ── */}
       <section className="dash-section" aria-label="Crescimento">
         <div className="dash-section-head">
@@ -1390,6 +1408,8 @@ function AdminDashboard() {
         </div>
       </div>
 
+        </div>}
+      </div>
       {/* Drill-down: a lista por trás da contagem clicada. */}
       {drill && (
         <DrilldownModal

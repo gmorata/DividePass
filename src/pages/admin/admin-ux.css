@@ -1,0 +1,25 @@
+/* Admin UX — hierarquia e respiro sem remover informação.
+   Camada global importada por último no AdminLayout. */
+.admin-content .admin-page-wrap{max-width:1240px;margin-inline:auto;width:100%}
+.admin-content .admin-header h1,.admin-content .dash-header h1{font-size:1.55rem;letter-spacing:-.02em}
+.admin-content .admin-header{margin-bottom:1rem}
+.admin-content :focus-visible{outline:2px solid var(--primary,#7c3aed);outline-offset:2px}
+.admin-content table thead th{position:sticky;top:0;z-index:2;backdrop-filter:blur(6px)}
+.admin-content table tbody tr{transition:background .12s}
+.admin-content table tbody tr:hover{background:rgba(124,58,237,.06)}
+.admin-content .empty-state,.admin-content .empty-table{padding:2rem 1rem;text-align:center;color:var(--text-muted)}
+.admin-content input,.admin-content select{min-height:40px}
+.admin-nav-search{display:flex;align-items:center;gap:.45rem;margin:.6rem .75rem .2rem;padding:.45rem .6rem;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.03)}
+.admin-nav-search input{flex:1;min-width:0;background:none;border:none;color:inherit;font-size:.85rem;outline:none}
+.admin-nav-empty{padding:.7rem .9rem;font-size:.82rem;color:var(--text-muted)}
+.dash-collapse{margin-top:1rem;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.dash-collapse-head{width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.85rem 1rem;background:rgba(255,255,255,.02);color:inherit;border:none;cursor:pointer;text-align:left}
+.dash-collapse-head strong{font-size:.95rem}
+.dash-collapse-head span{font-size:.8rem;color:var(--text-muted)}
+.dash-collapse-body{padding:0 1rem 1rem}
+.queue-show-more{width:100%;padding:.6rem;background:none;border:none;border-top:1px solid var(--border);color:var(--primary,#a78bfa);cursor:pointer;font-weight:600}
+@media(max-width:720px){
+ .admin-content .admin-header h1,.admin-content .dash-header h1{font-size:1.3rem}
+ .admin-content .admin-card{padding:.85rem}
+ .dash-collapse-body{padding:0 .7rem .8rem}
+}

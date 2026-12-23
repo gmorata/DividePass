@@ -138,8 +138,8 @@ function Support() {
         </p>
       )}
 
-      <div className="admin-card table-responsive">
-        <table className="invoice-table">
+      <div className="admin-card table-responsive ad-cards">
+        <table className="invoice-table ad-card-table">
           <thead>
             <tr>
               <th>Ticket</th>
@@ -156,16 +156,16 @@ function Support() {
             {loading ? (
               <tr><td colSpan="8" style={{ textAlign: 'center', padding: '2rem' }}>Carregando...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan="8" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>Nenhum ticket encontrado</td></tr>
+              <tr><td colSpan="8" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>Nenhum ticket por aqui. Ajuste a busca ou o filtro para ver outros.</td></tr>
             ) : filtered.map(ticket => {
               const st = statusConfig[ticket.status] || statusConfig.open;
               const Icon = st.icon;
               return (
                 <tr key={ticket.id}>
-                  <td><strong>#{ticket.id.slice(0, 8)}</strong></td>
-                  <td>{ticket.user?.name || ticket.user?.email || '—'}</td>
-                  <td style={{ maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ticket.subject}</td>
-                  <td>{categoryLabels[ticket.category] || ticket.category || '—'}</td>
+                  <td data-label="Ticket"><strong>#{ticket.id.slice(0, 8)}</strong></td>
+                  <td data-label="Usuário">{ticket.user?.name || ticket.user?.email || '—'}</td>
+                  <td data-label="Assunto" style={{ maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ticket.subject}</td>
+                  <td data-label="Categoria">{categoryLabels[ticket.category] || ticket.category || '—'}</td>
                   <td>
                     {priorityConfig[ticket.priority] ? (
                       <span
@@ -187,7 +187,7 @@ function Support() {
                       {st.label}
                     </span>
                   </td>
-                  <td>{new Date(ticket.created_at).toLocaleDateString('pt-BR')}</td>
+                  <td data-label="Data">{new Date(ticket.created_at).toLocaleDateString('pt-BR')}</td>
                   <td>
                     <div style={{ display: 'flex', gap: '0.4rem' }}>
                       <Link to={`/admin/support/${ticket.id}`} className="btn btn-primary btn-sm" style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem' }}>
