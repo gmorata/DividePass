@@ -745,3 +745,11 @@
   .gd-tags-row .gd-badge, .gd-tags-row .group-tag { font-size:.56rem; padding:.11rem .34rem; }
   .gd-tags-row .gd-header-tags, .gd-tags-row .gd-group-tags { gap:.22rem; }
 }
+.gd-hero-video{margin:.9rem 0;padding:.9rem;border:1px solid rgba(167,139,250,.45);background:linear-gradient(135deg,rgba(124,58,237,.18),rgba(14,165,233,.08));border-radius:16px}
+.gd-hero-video-head{display:flex;gap:.6rem;align-items:flex-start;color:var(--text-main)}
+.gd-hero-video-head svg{color:#a78bfa;flex:none;margin-top:.1rem}
+.gd-hero-video-head strong{display:block;font-size:1.02rem}
+.gd-hero-video-head span{display:block;font-size:.86rem;color:var(--text-muted);line-height:1.4}
+.gd-video-hero{margin-top:.75rem}
+.gd-hero-video-cta{display:inline-flex;align-items:center;gap:.35rem;margin-top:.75rem;padding:.55rem .9rem;border-radius:999px;border:1px solid rgba(167,139,250,.6);background:rgba(124,58,237,.25);color:var(--text-main);font-weight:700;font-size:.88rem;cursor:pointer}
+@media(max-width:850px){.gd-hero-video{padding:.75rem;margin:.7rem 0}.gd-hero-video-head span{font-size:.82rem}}

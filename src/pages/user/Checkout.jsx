@@ -262,18 +262,15 @@ function CampoCpf({ valor, onChange, erro }) {
   );
 }
 
-/* Aviso + ciência obrigatória: credencial gerada = compra definitiva,
- * sem estorno e sem garantia de funcionamento/uso. */
-function AvisoCompraDefinitiva({ aceito, onChange, individual }) {
+/* Ciência curta, SÓ na tela antes do pagamento (revisão/adesão).
+ * A tela de Pix/cartão fica limpa: só pagar, sem textão. A ênfase
+ * completa continua na página do grupo, catálogo e sucesso. */
+function CienciaCompraDefinitiva({ aceito, onChange, individual }) {
   return (
-    <div className="compra-definitiva" role="alert">
-      <strong><AlertTriangle size={16} /> {COMPRA_DEFINITIVA.titulo}</strong>
-      <p>{individual ? COMPRA_DEFINITIVA.aviso : COMPRA_DEFINITIVA.avisoGeral}</p>
-      <label className="compra-definitiva-ciencia">
-        <input type="checkbox" checked={aceito} onChange={(e) => onChange(e.target.checked)} />
-        <span>{individual ? COMPRA_DEFINITIVA.ciencia : COMPRA_DEFINITIVA.cienciaGeral}</span>
-      </label>
-    </div>
+    <label className="compra-definitiva-ciencia compra-definitiva-curta">
+      <input type="checkbox" checked={aceito} onChange={(e) => onChange(e.target.checked)} />
+      <span>{individual ? COMPRA_DEFINITIVA.cienciaCurta : COMPRA_DEFINITIVA.cienciaCurtaGeral}</span>
+    </label>
   );
 }
 
@@ -307,6 +304,8 @@ function CheckoutPagina({ variante }) {
 
   const [processing, setProcessing] = useState(false);
   const [aceiteCompraDefinitiva, setAceiteCompraDefinitiva] = useState(false);
+  // Ciência confirmada na tela de revisão (antes do pagamento).
+  const [revisaoConfirmada, setRevisaoConfirmada] = useState(false);
   const [checking, setChecking] = useState(false);
   const [paymentAttempted, setPaymentAttempted] = useState(false);
   const [error, setError] = useState('');
@@ -2282,15 +2281,66 @@ function CheckoutPagina({ variante }) {
               <p>Na próxima etapa você paga a taxa de adesão e a primeira mensalidade juntas — sem segunda tela de pagamento.</p>
             </div>
 
+            {exigeAceiteCompraDefinitiva && (
+              <CienciaCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} individual={acessoIndividual} />
+            )}
             <div className="payment-buttons">
               <button
                 className="btn btn-primary btn-full btn-lg"
-                onClick={() => setIntroAdesao(true)}
+                onClick={() => { setIntroAdesao(true); setRevisaoConfirmada(true); }}
+                disabled={aceiteBloqueiaPagamento}
               >
                 <><ChevronRight size={18} /> Continuar para o pagamento</>
               </button>
             </div>
             <p className="secure-note"><Shield size={14} /> Você confere o valor total antes de pagar</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================
+  // REVISÃO (antes do pagamento): resumo curto + ciência em 1 checkbox.
+  // A tela seguinte é só Pix/cartão e pagar — sem textão.
+  // Não bloqueia quem já gerou um Pix (gatewayResult) nem renovação.
+  // ============================================
+  if (exigeAceiteCompraDefinitiva && !revisaoConfirmada && !gatewayResult && !paymentSuccess) {
+    const totalRevisao = hasEntranceFee && !entrancePaid ? entranceAmount : subscriptionAmount;
+    return (
+      <div className="fade-in checkout-page">
+        <button onClick={() => navigate(-1)} className="back-btn">
+          <ChevronLeft size={18} /> Voltar
+        </button>
+        <div className="page-header">
+          <h1>Confira e continue</h1>
+        </div>
+        <div className="checkout-grid checkout-simple">
+          <div className="checkout-summary">
+            <h3>Resumo</h3>
+            <div className="summary-item summary-service">
+              <div className="summary-icon" style={{ backgroundColor: service?.color }}>{service?.icon}</div>
+              <div><h4>{service?.full_name}</h4><p>{group.name}{group.plan_type ? ` • ${group.plan_type}` : group.plan_type_custom ? ` • ${group.plan_type_custom}` : ''}</p></div>
+            </div>
+            <div className="summary-row"><span>{rotuloPreco(group?.billing_cycle || 'monthly', group)}</span><strong>{formatCurrency(group.price_per_slot)}</strong></div>
+            {hasEntranceFee && !entrancePaid && <div className="summary-row entrance-row"><span>Taxa de Adesão (única)</span><strong>{formatCurrency(entranceAmount)}</strong></div>}
+            <div className="summary-row summary-total">
+              <span>Total agora</span>
+              <strong>{formatCurrency(totalRevisao)}</strong>
+            </div>
+          </div>
+          <div className="checkout-payment">
+            <CienciaCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} individual={acessoIndividual} />
+            <div className="payment-buttons">
+              <button
+                className="btn btn-primary btn-full btn-lg"
+                onClick={() => setRevisaoConfirmada(true)}
+                disabled={aceiteBloqueiaPagamento}
+              >
+                <><ChevronRight size={18} /> Continuar para o pagamento</>
+              </button>
+            </div>
+            <p className="secure-note"><Shield size={14} /> Pagamento seguro</p>
           </div>
         </div>
       </div>
@@ -2453,7 +2503,6 @@ function CheckoutPagina({ variante }) {
                   <h3>Pagar Taxa de Adesão</h3>
                   <p>Pagamento único. Após confirmação, avance para a assinatura.</p>
                 </div>
-                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} individual={acessoIndividual} />}
 
                 {gatewayResult?.needs_polling && gatewayWaiting ? (
                   <div className="iopay-processing">
@@ -2800,7 +2849,6 @@ function CheckoutPagina({ variante }) {
                         : `Pagamento recorrente mensal.`}
                   </p>
                 </div>
-                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} individual={acessoIndividual} />}
 
                 {gatewayResult?.needs_polling && gatewayWaiting ? (
                   <div className="iopay-processing">
@@ -3001,7 +3049,7 @@ function CheckoutPagina({ variante }) {
         <p>
           {renovacaoAtiva
             ? 'Regularize o seu ciclo e continue com o acesso ao grupo.'
-            : 'Revise os dados e siga para o pagamento seguro.'}
+            : 'Pagamento seguro.'}
         </p>
       </div>
 
@@ -3040,15 +3088,6 @@ function CheckoutPagina({ variante }) {
             <div><h4>{service?.full_name}</h4><p>{group.name}{group.plan_type ? ` • ${group.plan_type}` : group.plan_type_custom ? ` • ${group.plan_type_custom}` : ''}</p></div>
           </div>
 
-          {group.rules && (
-            <div className="checkout-rules">
-              <ScrollText size={18} />
-              <div>
-                <strong>Regras do grupo</strong>
-                <GroupRules rules={group.rules} />
-              </div>
-            </div>
-          )}
 
           <div className="summary-row"><span>{rotuloPreco(validSelectedCycle, group)}</span><strong>{formatCurrency(group.price_per_slot)}</strong></div>
           <div className="summary-row"><span>Ciclo</span><strong>{getCycleLabel(validSelectedCycle, group)}</strong></div>
@@ -3153,7 +3192,6 @@ function CheckoutPagina({ variante }) {
                         : `Pagamento recorrente mensal.`}
                   </p>
                 </div>
-                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} individual={acessoIndividual} />}
 
                 {availableCycles.length > 1 && !renovacaoAtiva && (
                   <div className="cycle-selector">

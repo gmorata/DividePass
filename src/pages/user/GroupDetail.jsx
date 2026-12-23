@@ -262,10 +262,37 @@ function GroupDetail() {
         <span className="gd-scroll-hint">Role para ver detalhes <ChevronDown size={14} /></span>
       </div>
 
+      {/* Destaque logo ao abrir: vídeo demonstrativo (grupo/plataforma)
+          de cara na primeira dobra; sem vídeo, chamada para como funciona. */}
+      <div className="gd-hero-video">
+        <div className="gd-hero-video-head">
+          <PlayCircle size={22} />
+          <div>
+            <strong>Veja como funciona</strong>
+            <span>{embed ? 'Assista e tire suas dúvidas — entenda como funciona antes de entrar.' : 'Entenda como funciona e tire suas dúvidas antes de entrar.'}</span>
+          </div>
+        </div>
+        {embed?.type === 'iframe' && (
+          <div className="gd-video gd-video-hero">
+            <iframe src={embed.src} title="Vídeo demonstrativo — veja como funciona" loading="lazy"
+              allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+          </div>
+        )}
+        {embed?.type === 'video' && (
+          <div className="gd-video gd-video-hero"><video src={embed.src} controls preload="metadata" /></div>
+        )}
+        {!embed && (
+          <button type="button" className="gd-hero-video-cta"
+            onClick={() => { setOpenSections((prev) => ({ ...prev, how: true })); document.getElementById('gd-como-funciona')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+            Ver passo a passo e dúvidas frequentes <ChevronDown size={16} />
+          </button>
+        )}
+      </div>
+
       <div className="gd-layout">
       <div className="gd-main">
       {/* Como funciona: tipo de acesso, o que recebe, prazo e vídeo */}
-      <div className="gd-section">
+      <div className="gd-section" id="gd-como-funciona">
         <button className="gd-section-header" onClick={() => toggleSection('how')} aria-expanded={openSections.how}>
           <h2>Como funciona</h2>
           <span className="gd-section-toggle">{openSections.how ? 'Mostrar menos' : 'Ver mais detalhes'} {openSections.how ? <ChevronUp size={20} /> : <ChevronDown size={20} />}</span>
@@ -291,22 +318,6 @@ function GroupDetail() {
             <span className="gd-trust-badge"><Clock size={14} /> {content.delivery}</span>
           </div>
           {content.howItWorks && <p>{content.howItWorks}</p>}
-          {embed?.type === 'iframe' && (
-            <div className="gd-video">
-              <iframe src={embed.src} title="Vídeo demonstrativo" loading="lazy"
-                allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-            </div>
-          )}
-          {embed?.type === 'video' && (
-            <div className="gd-video"><video src={embed.src} controls preload="metadata" /></div>
-          )}
-          {!embed && (
-            <div className="gd-video gd-video-placeholder" aria-label="Vídeo demonstrativo em breve">
-              <PlayCircle size={44} />
-              <strong>Veja como funciona</strong>
-              <span>Vídeo demonstrativo em breve — o passo a passo acima já mostra como você recebe e usa.</span>
-            </div>
-          )}
           <DownloadsList downloads={content.downloads} />
         </div>
         )}

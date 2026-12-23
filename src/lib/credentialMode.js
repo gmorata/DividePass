@@ -52,7 +52,11 @@ export const COMPRA_DEFINITIVA = {
   ciencia: 'Entendi: a entrega Via Parceiro leva até 48 horas úteis (não é imediata) e, após a solicitação da minha credencial, a compra é definitiva — sem reembolso/estorno e sem garantia de funcionamento/uso.',
   avisoGeral: 'Para você comprar tranquilo, a gente deixa claro antes: em nenhuma plataforma ou grupo da DividePass há garantia de funcionamento/uso nem reembolso/estorno após o pagamento — a compra é definitiva. Nosso compromisso é outro, e é sério: suporte, diálogo e te explicar a melhor opção para o seu caso, sempre. Confira serviço, plano e período antes de concluir, tá? 💜',
   cienciaGeral: 'Entendi: a compra é definitiva, sem reembolso/estorno e sem garantia de funcionamento/uso. O compromisso da DividePass é suporte e diálogo para explicar a melhor opção.',
-  versao: '2026-12-23',
+  // Versão curta do checkout: o aceite fica na tela ANTES do pagamento;
+  // a tela de Pix/cartão é só pagar, sem textão (pedido do dono 23/12).
+  cienciaCurta: 'Este grupo é Via Parceiro: suas credenciais podem demorar até 48h úteis para serem geradas e entregues. Compra definitiva, sem reembolso e sem garantia. Você está ciente?',
+  cienciaCurtaGeral: 'Compra definitiva, sem reembolso e sem garantia. Nosso compromisso é suporte. Você está ciente?',
+  versao: '2026-12-23b',
 };
 
 export function deliveryExpectation(group) {
