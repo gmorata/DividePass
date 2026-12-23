@@ -489,19 +489,31 @@ function UserLayout() {
       )}
 
       {/* Aviso de versão nova — some depois de atualizar. */}
+        {/* ATENÇÃO: as classes Tailwind de posicionamento aqui são a trava
+            de segurança. Os estilos .dp-nova-versao viviam só no
+            UserLayout.css, que NÃO é importado em lugar nenhum — o banner
+            renderizava como item flex estático ao lado do <main> e
+            espremia o dashboard inteiro para ~77px no celular (bug
+            intermitente: só aparecia quando o service worker ativava uma
+            versão nova, e sumia ao recarregar). Com `fixed` garantido por
+            utility, ele nunca mais entra no fluxo do layout. */}
       {novaVersao && (
-        <div className="dp-nova-versao" role="status" aria-live="polite">
-          <span>Tem versão nova do DividePass</span>
+        <div
+          className="dp-nova-versao fixed bottom-24 left-1/2 z-[80] flex w-[calc(100%-1.5rem)] max-w-[460px] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground shadow-2xl min-[851px]:bottom-4"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="min-w-0 flex-1">Tem versão nova do DividePass</span>
           <button
             type="button"
-            className="dp-nova-versao-btn"
+            className="dp-nova-versao-btn shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground"
             onClick={() => window.location.reload()}
           >
             Atualizar agora
           </button>
           <button
             type="button"
-            className="dp-nova-versao-x"
+            className="dp-nova-versao-x shrink-0 px-1 text-lg leading-none text-muted-foreground"
             aria-label="Fechar aviso"
             onClick={() => setNovaVersao(false)}
           >

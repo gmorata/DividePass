@@ -96,7 +96,7 @@ const steps = [
   {
     icon: Key,
     title: 'Receba o acesso',
-    description: 'Assim que o pagamento confirma, as credenciais chegam para você usar.',
+    description: 'Após o pagamento, o acesso é liberado no painel — no Via Parceiro, em até 48 horas úteis.',
   },
 ];
 
@@ -109,31 +109,31 @@ const stepHighlight = {
 const faqs = [
   {
     question: 'O que é a DividePass?',
-    answer: 'A DividePass conecta pessoas que querem economizar com grupos de assinatura digitais ativos, garantindo credenciais seguras, suporte contínuo e renovação automática.'
+    answer: 'A DividePass conecta pessoas que querem economizar com grupos de assinatura digitais ativos, com suporte da nossa equipe e as condições de cada acesso claras antes do pagamento.'
   },
   {
     question: 'É seguro compartilhar assinaturas pela DividePass?',
-    answer: 'Sim! Utilizamos criptografia de ponta a ponta e gateways de pagamento certificados. Suas credenciais são entregues de forma segura.'
+    answer: 'Pagamentos são processados por gateways certificados via Pix ou cartão. Suas credenciais ficam no seu painel e só são exibidas para membros ativos do grupo — nunca compartilhe sua senha da DividePass com ninguém.'
   },
   {
     question: 'Posso perder acesso ao serviço?',
-    answer: 'Não. Caso haja qualquer problema com o grupo, o DividePass garante a continuidade do seu acesso, buscando automaticamente um novo grupo compatível.'
+    answer: 'Se um grupo compartilhado tiver problema, nossa equipe ajuda a buscar um grupo compatível. No acesso individual Via Parceiro não há garantia de continuidade: as condições completas estão na página do grupo antes da compra.'
   },
   {
     question: 'E se alguém sair do grupo?',
-    answer: 'O sistema automaticamente redistribui os custos ou encontra um novo membro. Você não perde o acesso.'
+    answer: 'O custo é redistribuído entre os membros ou buscamos um novo membro para a vaga. Você acompanha tudo pelo painel.'
   },
   {
     question: 'Existe garantia?',
-    answer: 'Sim! 7 dias de garantia para novos usuários. Se não ficar satisfeito, devolvemos 100% do valor pago.'
+    answer: 'Depende do tipo de acesso, e isso fica claro antes do pagamento. No grupo compartilhado, se houver problema com o grupo, nossa equipe ajuda a encontrar uma alternativa compatível. No acesso individual Via Parceiro, a credencial é gerada só para você: depois de gerada, a compra é definitiva, sem estorno e sem garantia de funcionamento. Confira as condições na página do grupo e no checkout antes de pagar.'
   },
   {
     question: 'Quanto tempo leva para receber as credenciais?',
-    answer: 'Após a confirmação do pagamento, as credenciais são liberadas em poucos minutos no seu painel.'
+    answer: 'No grupo compartilhado, o acesso aparece no painel após a confirmação do pagamento e a liberação pelo dono do grupo. No acesso individual Via Parceiro, a credencial é preparada para você e entregue em até 48 horas úteis após a confirmação do pagamento — feriados e fins de semana não contam como horas úteis.'
   },
   {
     question: 'Como funciona o suporte?',
-    answer: 'Suporte via chat e e-mail. Nossa equipe responde em até 24 horas.'
+    answer: 'Suporte via chat e e-mail, em dias úteis. Em feriados e fins de semana, o prazo de resposta pode ser maior.'
   },
   {
     question: 'Posso cancelar quando quiser?',

@@ -82,3 +82,42 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   Aviso de versão nova (service worker)
+   --------------------------------------------------------------------------
+   Estes estilos PRECISAM viver numa folha importada pelo shell. Antes
+   existiam só em src/pages/user/UserLayout.css, que não é importado em
+   lugar nenhum: o banner entrava no fluxo flex do .layout-container como
+   item estático ao lado do <main> e espremia o dashboard para ~77px no
+   celular sempre que uma versão nova ativava (sumia ao recarregar, por
+   isso parecia intermitente). O JSX também carrega utilities Tailwind de
+   posicionamento como trava — as duas camadas garantem `fixed`.
+   ========================================================================== */
+
+.dp-nova-versao {
+  position: fixed;
+  left: 50%;
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  /* sem transform aqui: quem centraliza é o -translate-x-1/2 do JSX;
+     duplicar deslocaria o banner duas vezes. */
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: calc(100% - 1.5rem);
+  max-width: 460px;
+  padding: 0.7rem 0.75rem 0.7rem 1rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--border);
+  background: var(--card, var(--surface));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  font-size: 0.86rem;
+  color: var(--text, inherit);
+}
+
+@media (min-width: 851px) {
+  .dp-nova-versao {
+    bottom: 1rem;
+  }
+}

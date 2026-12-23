@@ -3,6 +3,7 @@ import { MessageCircle, Mail, ArrowUpRight } from 'lucide-react';
 import logoImg from '../assets/logo.png';
 import { SUPORTE_EMAIL } from '../lib/siteLinks';
 import { useWhatsappVipUrl } from '../hooks/useWhatsappVipUrl';
+import './SiteFooter.css';
 
 /**
  * Rodapé do site.
