@@ -166,8 +166,7 @@ function MyDeliveries() {
           <div>
             <strong>{emAndamento.length} entrega(s) em andamento</strong>
             <p>
-              Pagamento confirmado. Seu acesso via parceiro está sendo preparado —
-              a entrega é em até 48 horas úteis e você é avisado quando estiver pronto.
+              Pagamento confirmado, obrigado! 💜 Sua credencial foi solicitada sob demanda e está sendo preparada — a entrega Via Parceiro leva até 48 horas úteis (não é imediata; fins de semana e feriados não contam). Você é avisado quando estiver pronta, sem precisar abrir ticket antes desse prazo.
             </p>
           </div>
         </div>

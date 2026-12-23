@@ -24,8 +24,8 @@ export const GROUP_POLICIES = [
   {
     title: 'O conteúdo e o repasse são de responsabilidade do criador do grupo.',
     text:
-      'A DividePass não é parte da relação entre o criador e os membros: entrega do serviço, suporte, reembolso e '
-      + 'repasse do valor ficam a cargo do criador do grupo.',
+      'A DividePass não é parte da relação entre o criador e os membros. Não há garantia nem reembolso/estorno após o pagamento; '
+      + 'o compromisso é suporte e diálogo para explicar a melhor opção.',
   },
 ];
 

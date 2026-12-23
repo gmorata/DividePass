@@ -117,7 +117,7 @@ const faqs = [
   },
   {
     question: 'Posso perder acesso ao serviço?',
-    answer: 'Se um grupo compartilhado tiver problema, nossa equipe ajuda a buscar um grupo compatível. No acesso individual Via Parceiro não há garantia de continuidade: as condições completas estão na página do grupo antes da compra.'
+    answer: 'Em nenhuma plataforma ou grupo há garantia de continuidade, funcionamento ou uso. Nosso compromisso é suporte e diálogo: se algo sair do esperado, a gente te escuta, explica o que aconteceu e te ajuda a enxergar a melhor opção para o seu caso. 💜'
   },
   {
     question: 'E se alguém sair do grupo?',
@@ -125,11 +125,11 @@ const faqs = [
   },
   {
     question: 'Existe garantia?',
-    answer: 'Depende do tipo de acesso, e isso fica claro antes do pagamento. No grupo compartilhado, se houver problema com o grupo, nossa equipe ajuda a encontrar uma alternativa compatível. No acesso individual Via Parceiro, a credencial é gerada só para você: depois de gerada, a compra é definitiva, sem estorno e sem garantia de funcionamento. Confira as condições na página do grupo e no checkout antes de pagar.'
+    answer: 'Não há garantia nem reembolso/estorno em nenhuma plataforma ou grupo da DividePass — compartilhado, oficial ou Via Parceiro. 💜 A compra é definitiva após o pagamento (no Via Parceiro, a credencial é solicitada sob demanda, sem volta, e a entrega leva até 48 horas úteis). Nosso compromisso é suporte, diálogo e te explicar a melhor opção, sempre. Tudo fica claro na página do grupo e no checkout antes de pagar.'
   },
   {
     question: 'Quanto tempo leva para receber as credenciais?',
-    answer: 'No grupo compartilhado, o acesso aparece no painel após a confirmação do pagamento e a liberação pelo dono do grupo. No acesso individual Via Parceiro, a credencial é preparada para você e entregue em até 48 horas úteis após a confirmação do pagamento — feriados e fins de semana não contam como horas úteis.'
+    answer: 'No grupo compartilhado, o acesso aparece no painel após a confirmação do pagamento e a liberação pelo dono do grupo. No acesso individual Via Parceiro, não é imediato: sua credencial é solicitada sob demanda após o pagamento e entregue em até 48 horas úteis — feriados e fins de semana não contam. Você é avisado e ela aparece em Minhas Entregas.'
   },
   {
     question: 'Como funciona o suporte?',
@@ -137,7 +137,7 @@ const faqs = [
   },
   {
     question: 'Posso cancelar quando quiser?',
-    answer: 'Sim, a qualquer momento pelo painel. Sem multas ou taxas.'
+    answer: 'Você pode cancelar a renovação pelo painel e usar até o fim do período já pago, sem multa. O período já pago não gera reembolso/estorno.'
   },
   {
     question: 'Quais formas de pagamento são aceitas?',
@@ -723,7 +723,7 @@ export default function Home() {
 
           <p className="hero-subtitle">
             Entre num grupo que já tem Netflix, Spotify ou ChatGPT, pague só a sua
-            parte e receba o acesso na hora. Sem mensalidade escondida, sem surpresa.
+            parte e receba o acesso pelo painel. Sem mensalidade escondida, sem surpresa — e no Via Parceiro o prazo (até 48h úteis) fica claro antes de pagar.
           </p>
 
           {/* Duas portas de entrada no mesmo lugar: quem ainda não tem conta

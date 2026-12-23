@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { visibilityColumnAvailable } from '../../lib/groupVisibility';
 import { grupoEsgotado, grupoDesativado, grupoIndisponivel } from '../../lib/groupEstado';
 import GroupTags from '../../components/GroupTags';
+import { credentialMode } from '../../lib/credentialMode';
 import MemberAvatar from '../../components/MemberAvatar';
 import WatchlistButton from '../../components/WatchlistButton';
 import PlatformHeroSlides from '../../components/PlatformHeroSlides';
@@ -527,6 +528,9 @@ function Catalog() {
                       <span className="gc-ref">#{group.slug || group.id.slice(0, 6).toUpperCase()}</span>
                     </div>
                     <GroupTags group={group} size="sm" hideEsgotado className="gc-tags" />
+                    {credentialMode(group) === 'individual' && (
+                      <p className="gc-delivery-note">⏳ Entrega em até 48h úteis — não é imediato</p>
+                    )}
                   </div>
                 </div>
 

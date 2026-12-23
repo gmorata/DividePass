@@ -65,7 +65,7 @@ export async function notifySubscriptionCancelled(
         .maybeSingle(),
       supabaseAdmin
         .from("groups")
-        .select("id, name")
+        .select("id, name, credential_mode, tags")
         .eq("id", params.groupId)
         .maybeSingle(),
       supabaseAdmin
@@ -173,7 +173,7 @@ export async function notifySubscriptionCreated(
         .maybeSingle(),
       supabaseAdmin
         .from("groups")
-        .select("id, name")
+        .select("id, name, credential_mode, tags")
         .eq("id", params.groupId)
         .maybeSingle(),
       sub.service_id
@@ -205,6 +205,7 @@ export async function notifySubscriptionCreated(
       cycle: sub.billing_cycle,
       renewalDate: due ? due.toISOString() : new Date().toISOString(),
       url,
+      viaParceiro: groupRes?.data?.credential_mode === "individual" || (Array.isArray(groupRes?.data?.tags) && groupRes.data.tags.some((t: any) => String(t || "").trim().toLowerCase() === "via parceiro")),
     });
 
     const result = await sendUserEmail(supabaseAdmin, {
@@ -284,7 +285,7 @@ export async function notifyPaymentFailed(
         .maybeSingle(),
       supabaseAdmin
         .from("groups")
-        .select("id, name")
+        .select("id, name, credential_mode, tags")
         .eq("id", params.groupId)
         .maybeSingle(),
       supabaseAdmin

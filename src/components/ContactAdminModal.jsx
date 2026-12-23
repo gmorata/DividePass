@@ -94,7 +94,7 @@ function ContactAdminModal({ groupId, groupName, isOfficial, onClose }) {
                 <option value="Código inválido ou expirado">Código inválido ou expirado</option>
                 <option value="Dúvida sobre o grupo">Dúvida sobre o grupo</option>
                 <option value="Problema com acesso">Problema com acesso</option>
-                <option value="Solicitar reembolso">Solicitar reembolso</option>
+                <option value="Dúvida sobre pagamento">Dúvida sobre pagamento</option>
                 <option value="Outro assunto">Outro assunto</option>
               </select>
             </div>

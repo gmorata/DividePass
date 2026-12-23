@@ -33,13 +33,13 @@ export const CREDENTIAL_MODE_INFO = {
   individual: {
     label: 'Via Parceiro — acesso individual',
     short: 'Via Parceiro',
-    tooltip: 'Produto de terceiro, integrado pela DividePass (não é produto oficial DividePass). Você recebe uma credencial própria, só sua, com entrega em até 48 horas úteis após a confirmação do pagamento.',
+    tooltip: 'Produto de terceiro, integrado pela DividePass (não é produto oficial DividePass). Sua credencial é solicitada sob demanda após o pagamento — a entrega não é imediata: leva até 48 horas úteis.',
     headline: 'Sua própria chave/token — ninguém divide com você',
     whatYouGet: 'Você recebe uma credencial só sua (conta, token ou chave de API), já com o melhor rateio montado. Não é um login dividido com outras pessoas e não deve ser compartilhado.',
-    deliveryOfficial: 'Via parceiro: entrega em até 48 horas úteis após a confirmação do pagamento. Você é avisado e a credencial aparece no painel.',
-    deliveryPartner: 'Via parceiro: entrega em até 48 horas úteis após a confirmação do pagamento. Você é avisado e a credencial aparece no painel.',
-    steps: ['Pague no Pix ou cartão.', 'Receba sua credencial em Minhas Entregas, no painel, em até 48 horas úteis após a confirmação do pagamento.', 'Use a credencial seguindo as instruções da tela.'],
-    badges: ['Credencial só sua', 'Entrega em até 48h úteis', 'Suporte DividePass'],
+    deliveryOfficial: 'Via Parceiro: sua credencial é solicitada sob demanda após o pagamento e entregue em até 48 horas úteis — não é imediato. Você é avisado e ela aparece no painel.',
+    deliveryPartner: 'Via Parceiro: sua credencial é solicitada sob demanda após o pagamento e entregue em até 48 horas úteis — não é imediato. Você é avisado e ela aparece no painel.',
+    steps: ['Pague no Pix ou cartão.', 'Solicitamos sua credencial sob demanda: a entrega leva até 48 horas úteis após a confirmação do pagamento (não é imediata).', 'Receba em Minhas Entregas, no painel, e use seguindo as instruções da tela.'],
+    badges: ['Credencial só sua', 'Entrega em até 48h úteis — não é imediato', 'Suporte DividePass'],
   },
 };
 
@@ -47,10 +47,12 @@ export const CREDENTIAL_MODE_INFO = {
  * geração e SEM garantia de funcionamento/uso — o suporte ajuda com o
  * acesso entregue, sem prometer garantia. */
 export const COMPRA_DEFINITIVA = {
-  titulo: 'Compra definitiva após gerar a credencial',
-  aviso: 'Após a confirmação do pagamento, sua credencial é gerada e não é possível estornar ou cancelar com reembolso. A entrega é via parceiro, em até 48 horas úteis. Confira o serviço, plano e período antes de concluir.',
-  ciencia: 'Entendi: após o pagamento, minha credencial é gerada, a compra é definitiva, sem estorno e sem garantia de funcionamento/uso.',
-  versao: '2026-12-22',
+  titulo: 'Antes de pagar, confira com carinho 💜',
+  aviso: 'Este acesso é Via Parceiro: sua credencial é solicitada sob demanda após a confirmação do pagamento, por isso a entrega não é imediata — leva até 48 horas úteis (fins de semana e feriados não contam). Depois que solicitamos sua credencial, não há como voltar atrás: a compra é definitiva, sem reembolso/estorno e sem garantia de funcionamento/uso. Confira serviço, plano e período antes de concluir, tá? 💜',
+  ciencia: 'Entendi: a entrega Via Parceiro leva até 48 horas úteis (não é imediata) e, após a solicitação da minha credencial, a compra é definitiva — sem reembolso/estorno e sem garantia de funcionamento/uso.',
+  avisoGeral: 'Para você comprar tranquilo, a gente deixa claro antes: em nenhuma plataforma ou grupo da DividePass há garantia de funcionamento/uso nem reembolso/estorno após o pagamento — a compra é definitiva. Nosso compromisso é outro, e é sério: suporte, diálogo e te explicar a melhor opção para o seu caso, sempre. Confira serviço, plano e período antes de concluir, tá? 💜',
+  cienciaGeral: 'Entendi: a compra é definitiva, sem reembolso/estorno e sem garantia de funcionamento/uso. O compromisso da DividePass é suporte e diálogo para explicar a melhor opção.',
+  versao: '2026-12-23',
 };
 
 export function deliveryExpectation(group) {
@@ -63,13 +65,13 @@ export function deliveryExpectation(group) {
  * serviço/grupo (faq jsonb); aqui é só o fallback. */
 export function defaultFaq(group, service) {
   const nome = service?.full_name || service?.name || 'o serviço';
-  const suporte = 'Não há garantia de funcionamento ou de uso do serviço. O suporte ajuda com o acesso entregue (ex.: credencial que não abre na entrega), sem prometer garantia nem estorno após a geração da credencial.';
-  const estorno = { q: 'Posso pedir estorno depois de receber a credencial?', a: 'Não. Após a confirmação do pagamento, sua credencial é gerada e a compra é definitiva: não é possível estornar ou cancelar com reembolso, e não há garantia de funcionamento/uso. Confira o serviço, o plano e o período antes de concluir a compra.' };
+  const suporte = 'Em nenhuma plataforma ou grupo há garantia de funcionamento/uso nem reembolso/estorno após o pagamento. Nosso compromisso é suporte e diálogo: a gente te escuta, explica o que aconteceu e te ajuda a enxergar a melhor opção para o seu caso. 💜';
+  const estorno = { q: 'Posso pedir reembolso/estorno? Existe garantia?', a: 'Não há reembolso/estorno nem garantia de funcionamento/uso em nenhuma plataforma ou grupo da DividePass — vale para grupo compartilhado, oficial e Via Parceiro. A compra é definitiva após o pagamento (no Via Parceiro, a credencial ainda é solicitada sob demanda, sem volta). Nosso compromisso é suporte e diálogo: te escutar, explicar e ajudar a escolher a melhor opção. Confira serviço, plano e período antes de concluir — a gente avisa tudo antes do pagamento justamente para você comprar tranquilo. 💜' };
   const vinculo = { q: `A DividePass é a ${nome}?`, a: `Não. A DividePass é uma plataforma independente, sem vínculo com ${nome} nem com a empresa dona do serviço. Quem te atende e entrega o acesso é a DividePass.` };
   if (credentialMode(group) === 'individual') {
     return [
       { q: 'O que eu recebo?', a: `Uma credencial individual de ${nome} (conta, token ou chave), só sua, com a cota e o prazo descritos nesta página. Ninguém divide com você.` },
-      { q: 'Em quanto tempo recebo?', a: 'Via parceiro: entrega em até 48 horas úteis após a confirmação do pagamento. Você é avisado e a credencial aparece em Minhas Entregas, no painel.' },
+      { q: 'Em quanto tempo recebo? É imediato?', a: 'Não é imediato, tá? 💜 Sua credencial é solicitada sob demanda após a confirmação do pagamento e a entrega leva até 48 horas úteis (fins de semana e feriados não contam). Você é avisado e a credencial aparece em Minhas Entregas, no painel. Não precisa abrir ticket antes desse prazo — está tudo dentro do combinado.' },
       { q: 'É um produto oficial da DividePass?', a: 'Não. É um produto de terceiro, integrado pela DividePass via parceiro. A DividePass vende, entrega pelo painel e atende você no suporte.' },
       { q: 'Como entro e uso?', a: '1) Abra Minhas Entregas no painel. 2) Copie a credencial ou clique no link. 3) Siga as instruções da tela para entrar. Guarde a credencial como uma senha.' },
       { q: 'Isso é um grupo com outras pessoas?', a: 'Não. É um acesso individual, já montado no melhor rateio. Você não divide login, não espera formar grupo e não conhece os outros clientes.' },

@@ -81,7 +81,7 @@ export default function SiteFooter({ variant = 'auto' }) {
 
             <p className="mt-4 max-w-sm text-sm leading-relaxed">
               Assinaturas digitais divididas. Entre num grupo, pague só a sua
-              parte e receba o acesso na hora.
+              parte e receba o acesso pelo painel — no Via Parceiro, em até 48 horas úteis.
             </p>
 
             <a

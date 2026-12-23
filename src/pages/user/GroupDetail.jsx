@@ -256,7 +256,9 @@ function GroupDetail() {
       {/* Resumo curto — só mobile, primeira tela sem textão */}
       <div className="gd-mobile-summary">
         <p><strong>{content.info.headline}.</strong> {content.delivery}</p>
-        {content.mode === 'individual' && <p className="gd-mobile-summary-note">{COMPRA_DEFINITIVA.titulo}. Sem garantia de funcionamento/uso.</p>}
+        {content.mode === 'individual'
+          ? <p className="gd-mobile-summary-note">⏳ Entrega em até 48h úteis, não é imediato. Após solicitar sua credencial: sem reembolso e sem garantia.</p>
+          : <p className="gd-mobile-summary-note">Compra definitiva: sem reembolso e sem garantia. Nosso compromisso é suporte e diálogo. 💜</p>}
         <span className="gd-scroll-hint">Role para ver detalhes <ChevronDown size={14} /></span>
       </div>
 
@@ -279,11 +281,9 @@ function GroupDetail() {
               </li>
             ))}
           </ol>
-          {content.mode === 'individual' && (
-            <div className="gd-compra-definitiva" role="note">
-              <strong>{COMPRA_DEFINITIVA.titulo}.</strong> {COMPRA_DEFINITIVA.aviso} Sem garantia de funcionamento/uso.
-            </div>
-          )}
+          <div className="gd-compra-definitiva" role="note">
+            <strong>{COMPRA_DEFINITIVA.titulo}</strong> {content.mode === 'individual' ? COMPRA_DEFINITIVA.aviso : COMPRA_DEFINITIVA.avisoGeral}
+          </div>
           <div className="gd-trust-badges">
             {(content.info.badges || []).map((badge) => (
               <span key={badge} className="gd-trust-badge"><CheckCircle2 size={14} /> {badge}</span>
@@ -451,9 +451,9 @@ function GroupDetail() {
             {shareCopied ? <Check size={18} /> : <Share2 size={18} />}
             {shareCopied ? 'Link copiado' : 'Compartilhar grupo'}
           </button>
-          {content.mode === 'individual' && (
-            <p className="gd-buy-note">{COMPRA_DEFINITIVA.titulo}. Sem garantia de funcionamento/uso — confira serviço, plano e período antes de concluir.</p>
-          )}
+          {content.mode === 'individual'
+            ? <p className="gd-buy-note">⏳ Não é imediato: entrega em até 48h úteis. Após solicitar sua credencial, compra definitiva — sem reembolso/estorno e sem garantia.</p>
+            : <p className="gd-buy-note">Compra definitiva — sem reembolso/estorno e sem garantia. Nosso compromisso é suporte e diálogo. 💜</p>}
           <p className="gd-buy-secure"><Shield size={14} /> Pagamento no Pix ou cartão, entrega pelo painel DividePass.</p>
         </div>
       </aside>

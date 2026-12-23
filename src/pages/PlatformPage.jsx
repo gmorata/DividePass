@@ -18,7 +18,7 @@ const ENHANCED = {
   },
   'disney-plus': {
     features: ['Conteudo original Disney, Pixar e Marvel', 'Filmes de Star Wars e National Geographic', 'Qualidade 4K e HDR Dolby Vision', 'Download offline no aplicativo', 'Até 4 perfis simultaneos'],
-    howItWorks: 'Participe de um grupo Disney+ e receba acesso imediato a todo o catalogo. A DividePass gerencia o pagamento e a renovacao automaticamente.',
+    howItWorks: 'Participe de um grupo Disney+ e receba acesso a todo o catalogo pelo painel. A DividePass gerencia o pagamento e a renovacao automaticamente.',
     faq: [
       { q: 'Posso baixar conteudo para assistir offline?', a: 'Sim, todos os planos suportam download no aplicativo movel e tablet.' },
       { q: 'Quantas pessoas podem assistir ao mesmo tempo?', a: 'Depende do plano compartilhado, geralmente 2 a 4 dispositivos simultaneos.' }
@@ -338,7 +338,7 @@ function PlatformPage() {
             <div className="seo-step">
               <div className="step-number">3</div>
               <h3>Receba as credenciais</h3>
-              <p>Acesso imediato via painel seguro da plataforma</p>
+              <p>Acesso pelo painel seguro da plataforma (Via Parceiro: até 48 horas úteis)</p>
             </div>
             <div className="seo-step">
               <div className="step-number">4</div>

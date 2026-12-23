@@ -68,9 +68,7 @@ export default function AccessDelivery({
       <div className="ad-card ad-pending">
         <span className="ad-eyebrow">Seu produto</span>
         <h3>Seu acesso está sendo preparado</h3>
-        <p><Clock size={15} /> Pagamento confirmado. A entrega via parceiro é em até
-          <strong> 48 horas úteis</strong> e você é avisado quando estiver pronta.
-          Sua credencial aparecerá aqui, só para você.</p>
+        <p><Clock size={15} /> Pagamento confirmado, obrigado! 💜 Sua credencial foi solicitada sob demanda — a entrega Via Parceiro leva até <strong>48 horas úteis</strong> (não é imediata) e você é avisado quando estiver pronta. Ela aparecerá aqui, só para você.</p>
         {downloadItems.length > 0 && (
           <>
             <p className="ad-sub">Enquanto isso, já pode baixar o aplicativo para o seu aparelho:</p>

@@ -276,6 +276,7 @@ export type SubscriptionCreatedData = {
   cycle: string;
   renewalDate: string;
   url: string;
+  viaParceiro?: boolean;
 };
 
 /** Assinatura criada/pagada: confirma o que foi contratado. */
@@ -289,7 +290,9 @@ export function subscriptionCreatedTemplate(
     paragraphs: [
       `Olá, ${data.name}!`,
       `Sua assinatura do ${data.groupName} foi confirmada e o pagamento já está registrado.`,
-      "Acabamos de ingressar você no grupo — as credenciais já estão disponíveis na sua conta.",
+      data.viaParceiro
+        ? "Sua credencial Via Parceiro foi solicitada sob demanda e está sendo preparada: a entrega leva até 48 horas úteis (não é imediata) e ela aparece em Minhas Entregas no painel. Avisamos você quando estiver pronta — não precisa abrir ticket antes desse prazo, tá? 💜"
+        : "Acabamos de ingressar você no grupo — as credenciais já estão disponíveis na sua conta.",
       "Daqui em diante a renovação é automática. Antes de cada vencimento você recebe um aviso por e-mail — nada de surpresa.",
     ],
     details: [
@@ -319,6 +322,7 @@ export type PaymentReceivedData = {
   /** 'subscription' | 'entrance' | 'combined' | 'invoice' */
   paymentType?: string | null;
   url: string;
+  viaParceiro?: boolean;
 };
 
 /**
@@ -344,7 +348,9 @@ export function paymentReceivedTemplate(
     paragraphs: [
       `Olá, ${data.name}!`,
       `Recebemos o seu pagamento de ${formatBRL(data.amount)} referente a ${oQue} do grupo ${data.groupName}.`,
-      "Agora estamos liberando o seu acesso no grupo — em instantes você recebe um segundo e-mail confirmando a entrada.",
+      data.viaParceiro
+        ? "Já solicitamos sua credencial sob demanda: a entrega Via Parceiro leva até 48 horas úteis (não é imediata; fins de semana e feriados não contam) e ela aparece em Minhas Entregas no painel. Avisamos você quando estiver pronta. 💜"
+        : "Agora estamos liberando o seu acesso no grupo — em instantes você recebe um segundo e-mail confirmando a entrada.",
     ],
     details: [
       { label: "Grupo", value: data.groupName },
@@ -369,6 +375,7 @@ export type MemberJoinedData = {
   /** 'subscription' = assinatura; 'entrance' = só taxa de adesão. */
   paymentType?: string | null;
   url: string;
+  viaParceiro?: boolean;
 };
 
 /**
@@ -393,7 +400,9 @@ export function memberJoinedTemplate(
       assinatura
         ? `Sua assinatura do ${data.groupName} foi criada e acabamos de ingressar você no grupo.`
         : `Sua taxa de adesão do ${data.groupName} foi paga e acabamos de ingressar você no grupo.`,
-      "As credenciais do grupo já estão disponíveis na sua conta — é só abrir o painel.",
+      data.viaParceiro
+        ? "Sua credencial Via Parceiro foi solicitada sob demanda e está sendo preparada: a entrega leva até 48 horas úteis (não é imediata) e ela aparece em Minhas Entregas no painel. Avisamos você quando estiver pronta — não precisa abrir ticket antes desse prazo, tá? 💜"
+        : "As credenciais do grupo já estão disponíveis na sua conta — é só abrir o painel.",
     ],
     details: [
       { label: "Grupo", value: data.groupName },
@@ -401,7 +410,9 @@ export function memberJoinedTemplate(
         ? [{ label: "Valor pago", value: formatBRL(data.amount) }]
         : []),
     ],
-    cta: { label: "Ver as credenciais", url: `${data.url}/dashboard/credentials` },
+    cta: data.viaParceiro
+      ? { label: "Acompanhar minha entrega", url: `${data.url}/dashboard/entregas` }
+      : { label: "Ver as credenciais", url: `${data.url}/dashboard/credentials` },
     footerNote:
       "Dúvida de qualquer coisa, é só responder este e-mail — a gente ajuda.",
   });

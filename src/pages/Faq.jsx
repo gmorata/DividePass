@@ -52,7 +52,7 @@ const FAQ_DATA = [
       },
       {
         q: 'Como entrar em um grupo?',
-        a: 'Navegue pelo catalogo, encontre o grupo desejado e clique em "Participar". Apos o pagamento, voce recebera as credenciais de acesso.'
+        a: 'Navegue pelo catalogo, encontre o grupo desejado e clique em "Participar". Apos o pagamento, voce recebera as credenciais no painel. Atencao ao acesso Via Parceiro: a credencial e solicitada sob demanda e a entrega leva ate 48 horas uteis — nao e imediata.'
       },
       {
         q: 'O que e a taxa de adesao?',
@@ -85,7 +85,7 @@ const FAQ_DATA = [
       },
       {
         q: 'Como funciona o reembolso?',
-        a: 'Caso o servico nao esteja disponivel apos o pagamento, voce pode solicitar reembolso atraves do suporte.'
+        a: 'Nao ha reembolso/estorno nem garantia de funcionamento/uso em nenhuma plataforma ou grupo da DividePass — compartilhado, oficial ou Via Parceiro. A compra e definitiva apos o pagamento (no Via Parceiro, a credencial e solicitada sob demanda, sem volta, com entrega em ate 48 horas uteis). Nosso compromisso e suporte e dialogo: te escutar, explicar e ajudar a escolher a melhor opcao. Confira servico, plano e periodo antes de concluir.'
       }
     ]
   },

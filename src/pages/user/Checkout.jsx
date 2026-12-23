@@ -264,14 +264,14 @@ function CampoCpf({ valor, onChange, erro }) {
 
 /* Aviso + ciência obrigatória: credencial gerada = compra definitiva,
  * sem estorno e sem garantia de funcionamento/uso. */
-function AvisoCompraDefinitiva({ aceito, onChange }) {
+function AvisoCompraDefinitiva({ aceito, onChange, individual }) {
   return (
     <div className="compra-definitiva" role="alert">
       <strong><AlertTriangle size={16} /> {COMPRA_DEFINITIVA.titulo}</strong>
-      <p>{COMPRA_DEFINITIVA.aviso}</p>
+      <p>{individual ? COMPRA_DEFINITIVA.aviso : COMPRA_DEFINITIVA.avisoGeral}</p>
       <label className="compra-definitiva-ciencia">
         <input type="checkbox" checked={aceito} onChange={(e) => onChange(e.target.checked)} />
-        <span>{COMPRA_DEFINITIVA.ciencia}</span>
+        <span>{individual ? COMPRA_DEFINITIVA.ciencia : COMPRA_DEFINITIVA.cienciaGeral}</span>
       </label>
     </div>
   );
@@ -386,7 +386,8 @@ function CheckoutPagina({ variante }) {
   const details = localDetails || remoteGroup || null;
   // Acesso individual gera credencial própria: ciência obrigatória antes
   // de pagar (renovação não gera credencial nova).
-  const exigeAceiteCompraDefinitiva = !renovacaoAtiva && credentialMode(details?.group) === 'individual';
+  const acessoIndividual = credentialMode(details?.group) === 'individual';
+  const exigeAceiteCompraDefinitiva = !renovacaoAtiva;
   const aceiteBloqueiaPagamento = exigeAceiteCompraDefinitiva && !aceiteCompraDefinitiva;
   const aceitePayload = exigeAceiteCompraDefinitiva
     ? { aceite_compra_definitiva: { aceito: true, em: new Date().toISOString(), texto_versao: COMPRA_DEFINITIVA.versao } }
@@ -2452,7 +2453,7 @@ function CheckoutPagina({ variante }) {
                   <h3>Pagar Taxa de Adesão</h3>
                   <p>Pagamento único. Após confirmação, avance para a assinatura.</p>
                 </div>
-                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} />}
+                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} individual={acessoIndividual} />}
 
                 {gatewayResult?.needs_polling && gatewayWaiting ? (
                   <div className="iopay-processing">
@@ -2799,7 +2800,7 @@ function CheckoutPagina({ variante }) {
                         : `Pagamento recorrente mensal.`}
                   </p>
                 </div>
-                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} />}
+                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} individual={acessoIndividual} />}
 
                 {gatewayResult?.needs_polling && gatewayWaiting ? (
                   <div className="iopay-processing">
@@ -2972,7 +2973,9 @@ function CheckoutPagina({ variante }) {
                   ? 'Taxa de adesão paga. Agora realize a assinatura para ativar o acesso.'
                   : renovacaoAtiva
                     ? 'Renovação concluída! Seu acesso continua ativo e voltamos para o painel...'
-                    : 'Assinatura ativada! Redirecionando para suas credenciais...'}
+                    : acessoIndividual
+                      ? '💜 Recebido! Já solicitamos sua credencial sob demanda. A entrega Via Parceiro leva até 48 horas úteis (não é imediata) e aparece em Minhas Entregas — avisamos você quando estiver pronta. Não precisa abrir ticket antes desse prazo, tá?'
+                      : 'Assinatura ativada! Redirecionando para suas credenciais...'}
               </p>
               <div className="payment-success-redirect">
                 <div className="spinner-small" />
@@ -3150,7 +3153,7 @@ function CheckoutPagina({ variante }) {
                         : `Pagamento recorrente mensal.`}
                   </p>
                 </div>
-                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} />}
+                {exigeAceiteCompraDefinitiva && <AvisoCompraDefinitiva aceito={aceiteCompraDefinitiva} onChange={setAceiteCompraDefinitiva} individual={acessoIndividual} />}
 
                 {availableCycles.length > 1 && !renovacaoAtiva && (
                   <div className="cycle-selector">
@@ -3319,7 +3322,9 @@ function CheckoutPagina({ variante }) {
             <p style={{ fontSize: '0.85rem' }}>
               {paymentSuccess.type === 'entrance' 
                 ? 'Taxa de adesão paga. Agora realize a assinatura para ativar o acesso.'
-                : 'Assinatura ativada! Redirecionando para suas credenciais...'}
+                : acessoIndividual
+                  ? '💜 Recebido! Já solicitamos sua credencial sob demanda. A entrega Via Parceiro leva até 48 horas úteis (não é imediata) e aparece em Minhas Entregas — avisamos você quando estiver pronta. Não precisa abrir ticket antes desse prazo, tá?'
+                  : 'Assinatura ativada! Redirecionando para suas credenciais...'}
             </p>
             <div className="payment-success-redirect">
               <div className="spinner-small" />

@@ -52,7 +52,7 @@ function Sobre() {
             <div className="seo-step">
               <div className="step-number">4</div>
               <h3>Acesse o servico</h3>
-              <p>Receba as credenciais e comece a usar imediatamente.</p>
+              <p>Receba as credenciais no painel e comece a usar. No acesso Via Parceiro, a credencial é solicitada sob demanda e entregue em até 48 horas úteis.</p>
             </div>
           </div>
         </section>

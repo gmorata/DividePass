@@ -7,6 +7,7 @@ import { fetchPlansForService, saveServicePlans } from '../../lib/platformPlans'
 import PlatformPlansEditor from '../../components/group-creation/PlatformPlansEditor';
 import DownloadsEditor from '../../components/DownloadsEditor';
 import { normalizeDownloads, cleanDownloads } from '../../lib/downloads';
+import { faqToText, textToFaq } from '../../lib/credentialMode';
 import './Platforms.css';
 
 /* A tabela `service_plans` nasce com RLS ligado e sem policy: sem a migration,
@@ -103,6 +104,7 @@ function PlatformForm() {
   /* Planos padrão da plataforma (service_plans). */
   const [plans, setPlans] = useState([]);
   const [downloads, setDownloads] = useState([]);
+  const [faqText, setFaqText] = useState('');
   const [originalPlanIds, setOriginalPlanIds] = useState([]);
   const [creatingDraft, setCreatingDraft] = useState(false);
 
@@ -200,6 +202,7 @@ function PlatformForm() {
       });
       setIconPreview(data.icon_url || '');
       setDownloads(normalizeDownloads(data.downloads, null));
+      setFaqText(faqToText(Array.isArray(data.faq) ? data.faq : []));
       setLoading(false);
 
       // Planos da plataforma (só os desta). O recarregamento depois de
@@ -290,6 +293,7 @@ function PlatformForm() {
         pinned: formData.pinned,
         requires_email_code: formData.requires_email_code === true,
         downloads: cleanDownloads(downloads),
+        faq: textToFaq(faqText).length ? textToFaq(faqText) : null,
       };
 
       let updateError = null;
@@ -586,6 +590,20 @@ function PlatformForm() {
 
             <DownloadsEditor value={downloads} onChange={setDownloads}
               scopeId={platform?.id || 'nova-plataforma'} />
+
+            <div className="form-group">
+              <label>FAQ padrão da plataforma (vale para todos os grupos dela)</label>
+              <textarea
+                value={faqText}
+                onChange={e => setFaqText(e.target.value)}
+                placeholder={'Uma pergunta por linha: Pergunta | Resposta'}
+                rows={6}
+              />
+              <small className="field-hint">
+                Todos os grupos desta plataforma herdam este FAQ; um grupo pode sobrescrever pontualmente no formulário dele.
+                Vazio = FAQ padrão DividePass (inclui: sem garantia/reembolso em nenhuma plataforma, compromisso de suporte e diálogo; Via Parceiro até 48h úteis).
+              </small>
+            </div>
 
             <div className="form-group">
               <label>URL do site oficial</label>

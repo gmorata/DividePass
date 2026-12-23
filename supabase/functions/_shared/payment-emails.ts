@@ -62,7 +62,7 @@ type PaymentEmailContext = {
 async function carregarContexto(
   supabaseAdmin: any,
   ctx: PaymentEmailContext,
-): Promise<{ user: { name: string; email: string } | null; groupName: string | null }> {
+): Promise<{ user: { name: string; email: string } | null; groupName: string | null; viaParceiro: boolean }> {
   const [userRes, groupRes] = await Promise.all([
     supabaseAdmin
       .from("users")
@@ -71,7 +71,7 @@ async function carregarContexto(
       .limit(1),
     supabaseAdmin
       .from("groups")
-      .select("name")
+      .select("name, credential_mode, tags")
       .eq("id", ctx.groupId)
       .limit(1),
   ]);
@@ -79,9 +79,12 @@ async function carregarContexto(
   const u = (userRes?.data || [])[0];
   const g = (groupRes?.data || [])[0];
 
+  const viaParceiro = g?.credential_mode === "individual" ||
+    (Array.isArray(g?.tags) && g.tags.some((t: any) => String(t || "").trim().toLowerCase() === "via parceiro"));
   return {
     user: u?.email ? { name: u.name || "cliente", email: u.email } : null,
     groupName: g?.name || null,
+    viaParceiro,
   };
 }
 
@@ -102,7 +105,7 @@ export async function notifyPaymentReceived(
       return { sent: false, reason: "desativado nas configurações" };
     }
 
-    const { user, groupName } = await carregarContexto(supabaseAdmin, ctx);
+    const { user, groupName, viaParceiro } = await carregarContexto(supabaseAdmin, ctx);
     if (!user) return { sent: false, reason: "usuário sem e-mail" };
 
     const url = appUrl({
@@ -116,6 +119,7 @@ export async function notifyPaymentReceived(
       amount: Number(ctx.amount || 0),
       paymentType: ctx.paymentType || null,
       url,
+      viaParceiro,
     });
 
     const result = await sendUserEmail(supabaseAdmin, {
@@ -168,7 +172,7 @@ export async function notifyMemberJoined(
       return { sent: false, reason: "desativado nas configurações" };
     }
 
-    const { user, groupName } = await carregarContexto(supabaseAdmin, ctx);
+    const { user, groupName, viaParceiro } = await carregarContexto(supabaseAdmin, ctx);
     if (!user) return { sent: false, reason: "usuário sem e-mail" };
 
     const url = appUrl({
@@ -182,6 +186,7 @@ export async function notifyMemberJoined(
       amount: ctx.amount != null ? Number(ctx.amount) : null,
       paymentType: ctx.paymentType || null,
       url,
+      viaParceiro,
     });
 
     const result = await sendUserEmail(supabaseAdmin, {
