@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { Copy, Check, Download, PlayCircle, KeyRound, Globe, Clock } from 'lucide-react';
+import { toast } from 'sonner';
+import './AccessDelivery.css';
+
+/* Entrega de credencial individual (token/API) — padrão visual aprovado:
+ * SEU ACESSO ESTÁ AQUI, copiar tudo/.txt, key, gateway, vídeo, passos,
+ * dados de acesso e itens do pedido. Fornecedor nunca é nomeado/linkado:
+ * download/vídeo só com URL DividePass configurada. */
+export const PASSOS_TOKEN_PADRAO = [
+  'Assista ao vídeo de como usar.',
+  'Baixe o aplicativo Gateway da DividePass.',
+  'No Gateway, abra Configurações Avançadas e cole a URL do gateway acima.',
+  'Cole a sua key (acima).',
+  'Ative a conexão e comece a usar.',
+];
+
+function Campo({ rotulo, valor, icone: Icone }) {
+  const [ok, setOk] = useState(false);
+  if (!valor) return null;
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(String(valor)); setOk(true); setTimeout(() => setOk(false), 1800); }
+    catch { toast.error('Não consegui copiar. Selecione o texto à mão.'); }
+  };
+  return (
+    <div className="ad-field">
+      <span className="ad-field-label">{Icone && <Icone size={13} />} {rotulo}</span>
+      <div className="ad-field-row">
+        <code>{valor}</code>
+        <button type="button" onClick={copiar} aria-label={`Copiar ${rotulo}`} title="Copiar">
+          {ok ? <Check size={15} /> : <Copy size={15} />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function AccessDelivery({
+  keyValue, gatewayUrl, baseUrl, videoUrl, downloadUrl, deliveryUrl,
+  steps, items, pending, produto,
+}) {
+  const passos = steps?.length ? steps : PASSOS_TOKEN_PADRAO;
+  const textoTudo = [
+    produto ? `Produto: ${produto}` : null,
+    keyValue ? `API Key: ${keyValue}` : null,
+    gatewayUrl ? `URL do Gateway: ${gatewayUrl}` : null,
+    baseUrl ? `Base URL: ${baseUrl}` : null,
+    deliveryUrl ? `Link de acesso: ${deliveryUrl}` : null,
+    '', 'Como usar:', ...passos.map((p, i) => `${i + 1}. ${p}`),
+  ].filter((l) => l !== null).join('\n');
+
+  const copiarTudo = async () => {
+    try { await navigator.clipboard.writeText(textoTudo); toast.success('Copiado!'); }
+    catch { toast.error('Não consegui copiar.'); }
+  };
+  const baixarTxt = () => {
+    const url = URL.createObjectURL(new Blob([textoTudo], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'meu-acesso-dividepass.txt'; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (pending || (!keyValue && !deliveryUrl)) {
+    return (
+      <div className="ad-card ad-pending">
+        <span className="ad-eyebrow">Seu produto</span>
+        <h3>Seu acesso está sendo preparado</h3>
+        <p><Clock size={15} /> Pagamento confirmado. A entrega via parceiro é em até
+          <strong> 48 horas úteis</strong> e você é avisado quando estiver pronta.
+          Sua credencial aparecerá aqui, só para você.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ad-wrap">
+      <div className="ad-card">
+        <span className="ad-eyebrow">Seu produto</span>
+        <h3>SEU ACESSO ESTÁ AQUI</h3>
+        <p className="ad-sub">Tudo o que você precisa para usar o produto aparece abaixo. Credencial pessoal — não compartilhe.</p>
+        <div className="ad-actions">
+          <button type="button" className="ad-btn-primary" onClick={copiarTudo}><Copy size={15} /> Copiar tudo</button>
+          <button type="button" className="ad-btn" onClick={baixarTxt}><Download size={15} /> Baixar .txt</button>
+        </div>
+        <Campo rotulo="Sua key" valor={keyValue} icone={KeyRound} />
+        <Campo rotulo="Link de acesso" valor={deliveryUrl} icone={Globe} />
+        <Campo rotulo="URL do gateway" valor={gatewayUrl} icone={Globe} />
+        <div className="ad-actions">
+          {deliveryUrl && (
+            <a className="ad-btn ad-btn-primary" href={deliveryUrl} target="_blank" rel="noreferrer"><Globe size={15} /> Abrir meu acesso</a>
+          )}
+          {downloadUrl
+            ? <a className="ad-btn" href={downloadUrl} target="_blank" rel="noreferrer"><Download size={15} /> Baixar Gateway</a>
+            : <button type="button" className="ad-btn" disabled title="Download em preparação"><Download size={15} /> Baixar Gateway (em breve)</button>}
+          {videoUrl
+            ? <a className="ad-btn" href={videoUrl} target="_blank" rel="noreferrer"><PlayCircle size={15} /> Ver o vídeo</a>
+            : <button type="button" className="ad-btn" disabled><PlayCircle size={15} /> Ver o vídeo (em breve)</button>}
+        </div>
+        {/\.(mp4|webm)(\?|$)/i.test(videoUrl || '') && (
+          <video className="ad-video" src={videoUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 12, background: '#000', margin: '0.5rem 0' }} />
+        )}
+        <ol className="ad-steps">
+          {passos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}
+        </ol>
+      </div>
+
+      <div className="ad-card ad-delivered">
+        <span className="ad-eyebrow">Seu item entregue</span>
+        <Campo rotulo="API Key" valor={keyValue} icone={KeyRound} />
+      </div>
+
+      {(baseUrl || keyValue) && (
+        <div className="ad-card">
+          <span className="ad-eyebrow">Dados de acesso</span>
+          <Campo rotulo="Base URL" valor={baseUrl} icone={Globe} />
+          <Campo rotulo="API Key" valor={keyValue} icone={KeyRound} />
+        </div>
+      )}
+
+      {items?.length > 0 && (
+        <div className="ad-card">
+          <span className="ad-eyebrow">Itens do pedido</span>
+          {items.map((it, i) => (
+            <div key={i} className="ad-item">
+              <strong>{it.nome}</strong>
+              {it.detalhe && <small>{it.detalhe}</small>}
+              <small>Acesso disponível no bloco acima ↑</small>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

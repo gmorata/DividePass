@@ -1,71 +1,21 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
+/* Os tokens de design (--primary, --surface, --text-main, --border e o
+   switch de tema por `data-theme`) vivem agora em `src/styles/shadcn.css`,
+   junto da camada Tailwind v4 / shadcn/ui. Este arquivo continua consumindo
+   os mesmos nomes de variavel — por isso o CSS legado nao mudou de
+   comportamento. */
+
+/* ===== ALIASES de tokens legados =====
+   Varias paginas ainda referenciam `--text-primary`, `--text-secondary`,
+   `--bg-primary` e `--accent-primary`. Sem estas definicoes o `var()` fica
+   invalido e o navegador descarta a regra inteira — o texto herda a cor do
+   pai e o input fica sem fundo (vale para o modal de cartao). */
 :root {
-  /* Brand colors - same in both themes */
-  --primary: #4F46E5;
-  --primary-600: #4338CA;
-  --primary-700: #3730A3;
-  --primary-soft: rgba(79, 70, 229, 0.12);
-  --primary-light: #818CF8;
-  --action: #EA580C;
-  --action-light: #FB923C;
-  --action-bg: #FEF9C3;
-  --tech: #0EA5E9;
-  --tech-bg: rgba(14, 165, 233, 0.12);
-  --economy: #10B981;
-  --economy-bg: rgba(16, 185, 129, 0.12);
-  --success: #10B981;
-  --warning: #F59E0B;
-  --error: #EF4444;
-  --info: #0EA5E9;
-
-  --radius-xs: 8px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-
-  --font-title: 'Inter', sans-serif;
-  --font-text: 'Inter', sans-serif;
-}
-
-/* ===== DARK THEME (default) ===== */
-[data-theme="dark"], :root {
-  --secondary: #FFFFFF;
-  --ink: #0F172A;
-  --background: #0F172A;
-  --surface: #1E293B;
-  --surface-raised: rgba(30, 41, 59, 0.84);
-  --surface-soft: #1E293B;
-  --text-main: #FFFFFF;
-  --text-muted: #94A3B8;
-  --text-soft: #64748B;
-  --border: #334155;
-  --border-strong: #475569;
-  --ring: rgba(79, 70, 229, 0.3);
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 18px 45px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.45);
-}
-
-/* ===== LIGHT THEME ===== */
-[data-theme="light"] {
-  --secondary: #0F172A;
-  --ink: #0F172A;
-  --background: #F8FAFC;
-  --surface: #FFFFFF;
-  --surface-raised: rgba(255, 255, 255, 0.84);
-  --surface-soft: #F1F5F9;
-  --text-main: #0F172A;
-  --text-muted: #64748B;
-  --text-soft: #94A3B8;
-  --border: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --ring: rgba(79, 70, 229, 0.2);
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 18px 45px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.12);
+  --text-primary: var(--text-main);
+  --text-secondary: var(--text-muted);
+  --bg-primary: var(--background);
+  --accent-primary: var(--primary);
 }
 
 * {
@@ -113,9 +63,42 @@ input,
 select,
 textarea {
   font-family: var(--font-text);
+  color: var(--text-main);
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+
+/* Sem isso o menu nativo do navegador abre branco e o texto fica ilegível
+   no tema escuro — as <option> não herdam cor do elemento pai. */
+select option {
+  background-color: var(--surface);
+  color: var(--text-main);
+}
+
+select:focus,
+input:focus,
+textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
 }
 
 /* Utilitários globais */
+
+/* Tabelas com many colunas estouravam a largura da tela no celular.
+   A classe já era usada no JSX mas nunca recebeu o comportamento de scroll. */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-responsive > table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

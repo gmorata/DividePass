@@ -1,0 +1,10 @@
+.media-upload-field .muf-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem}
+.media-upload-field .muf-hint{font-size:.8rem;opacity:.75}
+.media-upload-field .muf-progress{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin:.4rem 0}
+.media-upload-field .muf-progress-bar{height:100%;background:#7c3aed;transition:width .2s}
+.media-upload-field .muf-error{color:#f87171;font-size:.85rem;margin:.3rem 0}
+.media-upload-field .muf-current{display:flex;align-items:flex-start;gap:.6rem;margin:.4rem 0;flex-wrap:wrap}
+.media-upload-field .muf-video{max-width:320px;width:100%;border-radius:10px;background:#000}
+.media-upload-field .muf-file{display:inline-flex;align-items:center;gap:.4rem;font-size:.9rem;word-break:break-all}
+.media-upload-field .spin{animation:muf-spin 1s linear infinite}
+@keyframes muf-spin{to{transform:rotate(360deg)}}

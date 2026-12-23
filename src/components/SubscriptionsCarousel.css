@@ -1,0 +1,221 @@
+.sac-container {
+  width: 100%;
+}
+
+.sac-viewport {
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+.sac-track {
+  display: flex;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sac-page {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+
+.sac-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.25rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--service-color, var(--primary));
+  border-radius: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  color: var(--text);
+  font-family: inherit;
+}
+
+.sac-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  border-left-color: var(--service-color, var(--primary));
+  box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.25);
+}
+
+.sac-card-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  font-size: 1.25rem;
+}
+
+.sac-card-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sac-card-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.sac-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  color: var(--success);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.sac-card-status.is-expiring {
+  color: #F59E0B;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.sac-card-status.is-overdue {
+  color: #EF4444;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.sac-card-status.is-pending {
+  color: var(--warning);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.sac-card-status.is-cancelled {
+  color: var(--text-muted);
+  background: var(--surface-soft);
+}
+
+.sac-card-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* Renovação vencida: card vermelho, sem acesso às credenciais. */
+.sac-card.is-overdue {
+  border-color: #EF4444;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.12), rgba(239, 68, 68, 0.03)), var(--surface);
+}
+
+.sac-card.is-expiring {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), transparent 65%), var(--surface);
+}
+
+.sac-card-pay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: #EF4444;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sac-card-pay:hover {
+  background: #DC2626;
+}
+
+/* O card virou `div` (o aviso de renovação tem botão próprio e não pode
+   ficar dentro de outro botão): o clique e o teclado seguem igual. */
+.sac-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Aviso de renovação ocupando a largura do card. */
+.sac-card .rrc-card {
+  width: 100%;
+}
+
+.sac-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+
+.sac-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: all 0.3s;
+  cursor: pointer;
+  border: none;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sac-dot:hover {
+  background: rgba(79, 70, 229, 0.5);
+}
+
+.sac-dot.active {
+  background: var(--primary);
+  transform: scale(1.4);
+}
+
+@media (max-width: 640px) {
+  .sac-page {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+  }
+
+  .sac-card {
+    padding: 0.75rem 0.35rem;
+    gap: 0.35rem;
+  }
+
+  .sac-card-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+
+  .sac-card-name {
+    font-size: 0.7rem;
+  }
+
+  .sac-card-status {
+    font-size: 0.6rem;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .sac-page {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.625rem;
+  }
+}

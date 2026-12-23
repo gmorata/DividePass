@@ -129,6 +129,8 @@
   max-width: 200px;
   margin: 0 auto 1rem;
   border-radius: 0.5rem;
+  background: #FFFFFF;
+  padding: 8px;
 }
 
 .iopay-pix-result .pix-copy-paste {
