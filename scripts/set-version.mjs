@@ -41,8 +41,9 @@ const current = readCurrent();
 const count = Number(git(['rev-list', '--count', 'HEAD']) || 0);
 const commit = git(['rev-parse', '--short', 'HEAD']);
 
-// Sem historico util: preserva o que veio no upload (build da Vercel).
-if (!count || count <= 1) {
+// Sem historico util ou historico menor que a versao ja publicada (troca de
+// repositorio): preserva o que veio no upload, nunca rebaixa o rodape.
+if (!count || count <= 1 || (current?.count && count < current.count)) {
   if (current?.version) {
     console.log(`[version] mantida ${current.version} (sem historico git completo)`);
     process.exit(0);
