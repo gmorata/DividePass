@@ -4,6 +4,8 @@
 // Subscription: POST /plans + POST /subscriptions
 // PIX and credit card
 
+import { getInitialPaymentStatus } from "./status-helpers.ts";
+
 import { getGatewaySettings } from "./settings.ts";
 
 interface HandlerContext {
@@ -109,11 +111,14 @@ export default async function handlePagarMe(req: Request, ctx: HandlerContext) {
 
   const body = ctx.body || {};
   const type = payment_type || "subscription";
-  const cycle = billing_cycle || "monthly";
   const { card_number, card_holder_name, card_exp_month, card_exp_year, card_cvv, payment_method } = body;
   const isPix = payment_method === "pix";
 
   // Get group
+  //
+  // O grupo vem ANTES do cálculo do ciclo: `group.billing_cycle` é o ciclo
+  // padrão do grupo. Usar `group` antes da declaração é TDZ (ReferenceError
+  // em runtime) — o `billing_cycle` do body pode não vir.
   const { data: group, error: groupError } = await supabaseAdmin
     .from("groups")
     .select("*, service:service_id(*)")
@@ -123,6 +128,8 @@ export default async function handlePagarMe(req: Request, ctx: HandlerContext) {
   if (groupError || !group) {
     return new Response(JSON.stringify({ error: "Grupo não encontrado" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
+
+  const cycle = billing_cycle || group.billing_cycle || "monthly";
 
   // Ensure customer exists
   const { data: userProfile } = await supabaseAdmin
@@ -170,7 +177,12 @@ export default async function handlePagarMe(req: Request, ctx: HandlerContext) {
   }
 
   // Record gateway
-  await supabaseAdmin.from("group_members").update({ gateway: "pagarme" }).eq("group_id", group_id).eq("user_id", user_id);
+  //
+  // `initialStatus` vem ANTES: usá-lo aqui antes da declaração é TDZ
+  // (ReferenceError em runtime). O status inicial do membro no grupo é o
+  // mesmo para entrada e assinatura — por isso é calculado uma vez, aqui.
+  const initialStatus = await getInitialPaymentStatus(supabaseAdmin, group_id, user_id, true);
+  await supabaseAdmin.from("group_members").update({ payment_status: initialStatus }).eq("group_id", group_id).eq("user_id", user_id);
 
   const webhookUrl = `${supabaseUrl}/functions/v1/pagarme-webhook`;
   const code = `${group_id.substring(0, 8)}_${user_id.substring(0, 4)}_${type}`;
@@ -178,10 +190,8 @@ export default async function handlePagarMe(req: Request, ctx: HandlerContext) {
   if (type === "entrance") {
     const entranceAmount = Number(group.entrance_fee || 0);
     if (entranceAmount <= 0) {
-      return new Response(JSON.stringify({ error: "Este grupo não possui taxa de entrada" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "Este grupo não possui taxa de adesão" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-
-    await supabaseAdmin.from("group_members").upsert({ group_id, user_id, status: "pending", payment_status: "awaiting_entrance", gateway: "pagarme" }, { onConflict: "group_id, user_id" });
 
     const orderBody: any = {
       code,
@@ -189,7 +199,7 @@ export default async function handlePagarMe(req: Request, ctx: HandlerContext) {
       items: [
         {
           amount: Math.round(entranceAmount * 100),
-          description: `Taxa de Entrada - ${group.name}`,
+          description: `Taxa de Adesão - ${group.name}`,
           quantity: 1,
           code: `entrance_${group_id.substring(0, 8)}`,
         },
@@ -232,7 +242,10 @@ export default async function handlePagarMe(req: Request, ctx: HandlerContext) {
       const txId = txData.id;
       const lastTx = txData.last_transaction || {};
 
-      await supabaseAdmin.from("group_members").update({ gateway_payment_id: txId }).eq("group_id", group_id).eq("user_id", user_id);
+      // NÃO marcar o vínculo como "active" aqui: a ordem ainda não foi paga.
+      // Esse estado mentiroso fazia o polling responder "já confirmei" sem
+      // liberar o grupo (o cliente pagava e a assinatura ficava pendente).
+      // Quem ativa o vínculo é a confirmação do pagamento.
 
       let pixQrBase64 = null;
       let pixCopyPaste = null;
@@ -370,10 +383,13 @@ export default async function handlePagarMe(req: Request, ctx: HandlerContext) {
 
       await supabaseAdmin.from("user_subscriptions").upsert({
         user_id, group_id, service_id: group.service_id, billing_cycle: cycle, amount: subscriptionAmount,
-        status: "pending", gateway: "pagarme", gateway_subscription_id: subId, external_reference: `${group_id}:${user_id}:subscription`, started_at: new Date().toISOString(),
+        status: "pending", gateway: "pagarme", payment_method: body.payment_method || null, gateway_subscription_id: subId, external_reference: `${group_id}:${user_id}:subscription`, started_at: new Date().toISOString(),
+        custom_cycle_months: cycle === "custom" ? (Number(body.custom_cycle_months) || null) : null,
+        custom_cycle_days: cycle === "days" ? (Number(body.custom_cycle_days) || null) : null,
+        custom_cycle_label: body.custom_cycle_label || null,
       }, { onConflict: "user_id, group_id" });
 
-      await supabaseAdmin.from("group_members").update({ payment_status: "awaiting_subscription", gateway: "pagarme", gateway_payment_id: subId }).eq("group_id", group_id).eq("user_id", user_id);
+      await supabaseAdmin.from("group_members").update({ payment_status: "awaiting_subscription" }).eq("group_id", group_id).eq("user_id", user_id);
 
       if (referral_code) {
         try {

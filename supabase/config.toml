@@ -43,6 +43,48 @@ entrypoint = "./functions/process-overdue-invoices/index.ts"
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/process-overdue-invoices/*.html" ]
 
+# ---------------------------------------------------------------------------
+# CRON -> EDGE FUNCTION (pg_cron + pg_net)
+#
+# O pg_cron dispara a função com `Authorization: Bearer <segredo>`, e o
+# segredo guardado em app_settings NAO e um JWT. Com verify_jwt = true (padrao)
+# o gateway do Supabase responde 401 UNAUTHORIZED_INVALID_JWT_FORMAT ANTES do
+# codigo rodar — a funcao nunca executa e nenhuma cobranca recorrente acontece.
+#
+# A validacao real acontece dentro da propria funcao (ela aceita o segredo de
+# app_settings OU o SERVICE_ROLE_KEY). Manter verify_jwt = false aqui e o que
+# impede que um redeploy reabra esse bug — que ja aconteceu uma vez.
+# ---------------------------------------------------------------------------
+[functions.process-recurring-billing]
+enabled = true
+verify_jwt = false
+
+[functions.update-subscription-statuses]
+enabled = true
+verify_jwt = false
+
+# ---------------------------------------------------------------------------
+# E-MAILS DE CICLO DE VIDA
+#
+# `send-lifecycle-emails` é chamada pelo pg_cron com `Authorization: Bearer
+# <segredo>` — e segredo não é JWT. Com verify_jwt = true (padrão) o gateway
+# do Supabase responde 401 ANTES do código rodar e o job nunca acontece.
+# A validação real (SERVICE_ROLE_KEY, segredo do app_settings ou
+# BILLING_CRON_SECRET) está dentro da própria função.
+#
+# `send-welcome-email` também fica com verify_jwt = false porque o front
+# chama no login com o token do usuário — e a função valida a sessão dela
+# mesma, ignorando o `user_id` do corpo nesse caso (ninguém consegue
+# disparar e-mail em nome de outra pessoa).
+# ---------------------------------------------------------------------------
+[functions.send-lifecycle-emails]
+enabled = true
+verify_jwt = false
+
+[functions.send-welcome-email]
+enabled = true
+verify_jwt = false
+
 [functions.admin-update-user]
 enabled = true
 verify_jwt = false
@@ -54,23 +96,37 @@ entrypoint = "./functions/admin-update-user/index.ts"
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/admin-update-user/*.html" ]
 
+# Impersonação: o admin entra na conta de um cliente SEM a senha (a senha
+# do cliente não é lida, gerada nem alterada). A função gera um token de
+# uso único (magiclink) e o navegador troca a própria sessão por ele.
+#
+# verify_jwt = false porque o guard de admin é feito DENTRO da função (ela
+# valida o token do chamador e confere o papel nos dois lugares onde o
+# projeto guarda "admin"). Sem esse guard, qualquer autenticado viraria admin.
+[functions.admin-impersonate]
+enabled = true
+verify_jwt = false
+import_map = "./functions/admin-impersonate/deno.json"
+entrypoint = "./functions/admin-impersonate/index.ts"
+
 [functions.fetch-email-code]
 enabled = true
 verify_jwt = true
 import_map = "./functions/fetch-email-code/deno.json"
 entrypoint = "./functions/fetch-email-code/index.ts"
 
-[functions.create-group-email]
-enabled = true
-verify_jwt = true
-import_map = "./functions/create-group-email/deno.json"
-entrypoint = "./functions/create-group-email/index.ts"
-
 [functions.receive-email-code]
 enabled = true
 verify_jwt = false
 import_map = "./functions/receive-email-code/deno.json"
 entrypoint = "./functions/receive-email-code/index.ts"
+
+# Cria a caixa de e-mail gerenciada do grupo (cPanel/UAPI) e liga a busca de
+# codigo. Exige sessao: so o dono do grupo ou um admin pode chamar.
+[functions.provision-group-mailbox]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/provision-group-mailbox/index.ts"
 
 [functions.check-entrance-deadline]
 enabled = true
@@ -85,5 +141,146 @@ import_map = "./functions/test-pagarme/deno.json"
 # Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
 entrypoint = "./functions/test-pagarme/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
-# For example, if you want to serve static HTML pages in your function:
+# For example, if you want to serve static HTML files, you can use:
 # static_files = [ "./functions/test-pagarme/*.html" ]
+
+[functions.iopay-webhook]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/iopay-webhook/index.ts"
+
+# Webhook da Woovi (Pix Automático).
+#
+# verify_jwt = false é OBRIGATÓRIO: a Woovi chama essa URL direto do
+# servidor deles, sem sessão e sem JWT. Com verify_jwt = true (padrão) o
+# gateway do Supabase responde 401 e nenhuma confirmação de pagamento chega.
+#
+# A autenticação real da Woovi é o AppID no header `Authorization` da API
+# deles — o webhook da Woovi manda o corpo do evento, e a gente valida o
+# correlationID (que só o DividePass gera) antes de confirmar qualquer
+# pagamento.
+[functions.woovi-webhook]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/woovi-webhook/index.ts"
+
+# Polling do status do pagamento (usado pelo checkout enquanto a aba está
+# aberta). Aqui verify_jwt = true é o CORRETO: quem chama é o navegador do
+# usuário logado, e a função valida o token antes de consultar a Woovi.
+[functions.check-woovi-tx]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/check-woovi-tx/index.ts"
+
+# Teste de credencial da Woovi (botão "Testar" na tela de Configurações).
+# O admin logado pede para testar um AppID contra a URL do ambiente escolhido.
+# verify_jwt = true (padrão) é o correto: quem chama é o navegador do admin
+# logado, e a função ainda checa `users.role = 'admin'` antes de responder.
+[functions.woovi-teste-conexao]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/woovi-teste-conexao/index.ts"
+
+[functions.send-group-alert]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/send-group-alert/index.ts"
+
+[functions.register-push-subscription]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/register-push-subscription/index.ts"
+
+[functions.send-notification]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/send-notification/index.ts"
+
+# Avisa a lista de espera de um serviço que uma vaga abriu.
+# A propria funcao valida a sessao e quem pode chamar (admin ou dono do grupo),
+# entao o gateway nao precisa bloquear antes.
+[functions.notify-service-watchers]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/notify-service-watchers/index.ts"
+
+[functions.grant-testimonial-reward]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/grant-testimonial-reward/index.ts"
+
+# Reconciliação de pagamentos ("paguei e não fui add ao grupo").
+# Roda com `verify_jwt = false` (o cron manda o segredo guardado em
+# app_settings, e segredo não é JWT — com verify_jwt = true o gateway
+# responde 401 ANTES do código rodar e a reconciliação nunca acontece).
+[functions.reconcile-payments]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/reconcile-payments/index.ts"
+
+# Exclusão de conta. É chamada pelo app com o JWT do próprio usuário, então
+# aqui o gateway PODE (e deve) exigir o JWT.
+[functions.delete-account]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/delete-account/index.ts"
+
+# ============================================================================
+# PULSE CODING (revenda)
+# ============================================================================
+# [functions.pulse-admin]
+# Painel do admin: saldo, sync do catálogo, remapeamento, dry_run.
+# Chamado pelo navegador COM o JWT do admin, então o gateway exige o JWT
+# (verify_jwt = true, o padrão do projeto).
+[functions.pulse-admin]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/pulse-admin/index.ts"
+
+# [functions.pulse-webhook]
+# A Pulse chama esta URL direto do servidor deles, sem sessão e sem JWT.
+# Por isso verify_jwt = false E a validação acontece dentro do código, pelo
+# header X-Pulse-Signature (HMAC-SHA256 do corpo cru).
+[functions.pulse-webhook]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/pulse-webhook/index.ts"
+
+# [functions.pulse-entrega]
+# O cliente busca a SUA entrega com o próprio JWT. Aqui verify_jwt = true é o
+# correto: quem chama é o navegador do cliente logado.
+[functions.pulse-entrega]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/pulse-entrega/index.ts"
+
+# [functions.pulse-poll]
+# Job de polling dos pedidos pendentes (rede de segurança do webhook).
+# O cron manda o segredo guardado em app_settings, e segredo não é JWT —
+# com verify_jwt = true o gateway responde 401 ANTES do código rodar.
+[functions.pulse-poll]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/pulse-poll/index.ts"
+
+# [functions.pulse-status]
+# Sincroniza o STATUS dos grupos Via Parceiro com a Pulse (cron de 5 em 5
+# horas). "Na vitrine" deixa o grupo liberado; "Indisponível" desativa o grupo
+# (ninguém paga, ninguém entra). Mesmo esquema do pulse-poll: o cron manda o
+# segredo de app_settings e a checagem real acontece dentro do código.
+[functions.pulse-status]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/pulse-status/index.ts"
+
+# [functions.delivery-redirect]
+# Redirect DividePass do link de entrega (23/12/2026): o cliente vê/copia
+# dividepass.com/acesso/... e a função resolve o destino real no servidor,
+# só para o dono da entrega ou admin. verify_jwt = false porque a guarda
+# de JWT é interna (igual record-purchase-acceptance/admin-impersonate) e
+# a resposta de erro é uniforme (anti-enumeração). Sem parâmetro de URL:
+# open redirect proibido por desenho.
+[functions.delivery-redirect]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/delivery-redirect/index.ts"

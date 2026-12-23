@@ -1,4 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Guarda de assinatura em vigor: o prazo de 12h da entrada NÃO pode encerrar
+// o vínculo de quem já tem assinatura paga.
+import { buscarAssinaturaVigente } from "../_shared/subscription-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,11 +25,38 @@ export default {
 
       const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
+      // ---------------------------------------------------------------------
+      // AUTENTICACAO (S12) — PRIMEIRO, antes de qualquer validacao de payload
+      // ---------------------------------------------------------------------
+      // Antes, `user_id` vinha do BODY e nao havia nenhuma validacao de JWT:
+      // qualquer um criava uma assinatura no Mercado Pago em nome de outra
+      // pessoa. Agora o id vem do proprio token.
+      // ---------------------------------------------------------------------
+      const authHeader = req.headers.get("Authorization") || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+
+      if (!token) {
+        return new Response(
+          JSON.stringify({ error: "Não autenticado" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(token);
+      if (authError || !authData?.user) {
+        return new Response(
+          JSON.stringify({ error: "Token inválido" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const user_id = authData.user.id;
+
       const body = await req.json();
-      const { group_id, user_id, billing_cycle, months, reason, referral_code, payment_type } = body;
+      const { group_id, billing_cycle, months, reason, referral_code, payment_type } = body;
       const force_new_plan = body.force_new_plan || false;
 
-      if (!group_id || !user_id || !reason) {
+      if (!group_id || !reason) {
         return new Response(
           JSON.stringify({ error: "Dados incompletos" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -37,8 +67,8 @@ export default {
       const cycleMonths = months && months > 0 ? months : 1;
       const cycle = billing_cycle || "monthly";
 
-      // Validar back_url para uso em todos os fluxos
-      const validBackUrl = "https://dividepass.vercel.app/dashboard";
+      const appUrl = (Deno.env.get("SITE_URL") || Deno.env.get("APP_URL") || "https://dividepass.com").replace(/\/$/, "");
+      const backUrl = `${appUrl}/dashboard/credentials`;
 
       const { data: group, error: groupError } = await supabaseAdmin
         .from("groups")
@@ -57,13 +87,13 @@ export default {
 
       if (type === "entrance") {
         // ============================================
-        // STEP 1: Taxa de Entrada (pagamento avulso via Checkout Pro)
+        // STEP 1: Taxa de Adesão (pagamento avulso via Checkout Pro)
         // ============================================
         const entranceAmount = Number(group.entrance_fee || 0);
 
         if (entranceAmount <= 0) {
           return new Response(
-            JSON.stringify({ error: "Este grupo não possui taxa de entrada" }),
+            JSON.stringify({ error: "Este grupo não possui taxa de adesão" }),
             { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
         }
@@ -79,8 +109,8 @@ export default {
           body: JSON.stringify({
             items: [
               {
-                title: `Taxa de Entrada - ${group.name}`,
-                description: `Pagamento único da taxa de entrada para o grupo ${group.name}`,
+                title: `Taxa de Adesão - ${group.name}`,
+                description: `Pagamento único da taxa de adesão para o grupo ${group.name}`,
                 quantity: 1,
                 currency_id: "BRL",
                 unit_price: entranceAmount,
@@ -97,15 +127,17 @@ export default {
         if (!mpResponse.ok) {
           console.error("MP entrance error:", mpData);
           return new Response(
-            JSON.stringify({ error: "Erro ao criar pagamento da taxa de entrada", details: mpData }),
+            JSON.stringify({ error: "Erro ao criar pagamento da taxa de adesão", details: mpData }),
             { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
         }
 
+        const { getInitialPaymentStatus } = await import("../create-payment/handlers/status-helpers.ts");
+        const initialStatus = await getInitialPaymentStatus(supabaseAdmin, group_id, user_id, true);
         await supabaseAdmin.from("group_members").upsert({
           group_id, user_id,
           status: "pending",
-          payment_status: "awaiting_entrance",
+          payment_status: initialStatus,
         }, { onConflict: "group_id, user_id" });
 
         return Response.json(
@@ -147,11 +179,19 @@ export default {
 
         // Verificar prazo 12h
         if (member?.subscription_deadline && new Date(member.subscription_deadline) < new Date()) {
-          await supabaseAdmin
-            .from("group_members")
-            .update({ payment_status: "expired", status: "cancelled", left_at: new Date().toISOString() })
-            .eq("group_id", group_id)
-            .eq("user_id", user_id);
+          // Quem tem assinatura paga e vigente continua no grupo: o prazo de
+          // 12h é o prazo para ASSINATAR depois da entrada, não para revogar
+          // acesso (era aqui que o grupo sumia de quem estava em dia).
+          const assinatura = await buscarAssinaturaVigente(supabaseAdmin, user_id, group_id);
+          if (!assinatura) {
+            await supabaseAdmin
+              .from("group_members")
+              .update({ payment_status: "expired", status: "cancelled", left_at: new Date().toISOString() })
+              .eq("group_id", group_id)
+              .eq("user_id", user_id);
+          } else {
+            console.log(`[mp-create-subscription] prazo de 12h expirou, mas a assinatura ${assinatura.id} esta em vigor — vinculo mantido`);
+          }
 
           return new Response(
             JSON.stringify({ error: "Prazo de 12h expirou." }),
@@ -196,7 +236,7 @@ export default {
           console.log(`Creating new preapproval plan: ${planKey}`);
           const planBody = {
             reason: reason,
-            back_url: "https://www.dividepass.com/dashboard/credentials",
+            back_url: backUrl,
             auto_recurring: {
               frequency: mpFrequency,
               frequency_type: mpFrequencyType,

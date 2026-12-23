@@ -2,6 +2,10 @@
 // Migrated from mercado-pago-create-subscription
 
 import { getGatewaySettings } from "./settings.ts";
+import { getInitialPaymentStatus } from "./status-helpers.ts";
+// Guarda de assinatura em vigor: o prazo de 12h da entrada NÃO pode encerrar
+// o vínculo de quem já tem assinatura paga.
+import { buscarAssinaturaVigente } from "../../_shared/subscription-guard.ts";
 
 interface HandlerContext {
   supabaseAdmin: any;
@@ -26,17 +30,18 @@ export default async function handleMercadoPago(req: Request, ctx: HandlerContex
     throw new Error("Chave de acesso do Mercado Pago não configurada. Configure no Admin → Configurações → Mercado Pago → Access Token.");
   }
 
-  const body = ctx.body || {};
+const body = ctx.body || {};
   const force_new_plan = body.force_new_plan || false;
   const type = payment_type || "subscription";
   const cycleMonths = months && months > 0 ? months : 1;
-  const cycle = billing_cycle || "monthly";
 
   const { data: group, error: groupError } = await supabaseAdmin
     .from("groups")
     .select("*, service:service_id(*)")
     .eq("id", group_id)
     .single();
+
+  const cycle = billing_cycle || group?.billing_cycle || "monthly";
 
   if (groupError || !group) {
     return new Response(
@@ -51,31 +56,36 @@ export default async function handleMercadoPago(req: Request, ctx: HandlerContex
     "Content-Type": "application/json",
   };
 
-  if (type === "entrance") {
-    const entranceAmount = Number(group.entrance_fee || 0);
+  const entranceAmount = Number(group.entrance_fee || 0);
+  const subscriptionAmount = Number(group.price_per_slot || 0);
 
-    if (entranceAmount <= 0) {
+  if (type === "entrance" || type === "combined") {
+    if (entranceAmount <= 0 && type === "entrance") {
       return new Response(
-        JSON.stringify({ error: "Este grupo não possui taxa de entrada" }),
+        JSON.stringify({ error: "Este grupo não possui taxa de adesão" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const externalReference = `${group_id}:${user_id}:entrance`;
+    // Combined: entrance + first subscription
+    const totalAmount = type === "combined" ? entranceAmount + subscriptionAmount : entranceAmount;
+    const externalReference = `${group_id}:${user_id}:${type}`;
+
+    const items = [{
+      title: type === "combined" ? `Adesão + 1ª Mensalidade - ${group.name}` : `Taxa de Adesão - ${group.name}`,
+      description: type === "combined" 
+        ? `Taxa de adesão (R$ ${entranceAmount.toFixed(2)}) + 1ª mensalidade (R$ ${subscriptionAmount.toFixed(2)}) para ${group.name}`
+        : `Pagamento único da taxa de adesão para o grupo ${group.name}`,
+      quantity: 1,
+      currency_id: "BRL",
+      unit_price: totalAmount,
+    }];
 
     const mpResponse = await fetch("https://api.mercadopago.com/checkout/preferences", {
       method: "POST",
       headers: mpHeaders,
       body: JSON.stringify({
-        items: [
-          {
-            title: `Taxa de Entrada - ${group.name}`,
-            description: `Pagamento único da taxa de entrada para o grupo ${group.name}`,
-            quantity: 1,
-            currency_id: "BRL",
-            unit_price: entranceAmount,
-          },
-        ],
+        items,
         external_reference: externalReference,
         notification_url: webhookUrl,
         statement_descriptor: "DIVIDEPASS",
@@ -85,7 +95,7 @@ export default async function handleMercadoPago(req: Request, ctx: HandlerContex
     const mpData = await mpResponse.json();
 
     if (!mpResponse.ok) {
-      console.error("MP entrance error:", mpData);
+      console.error("MP entrance/combined error:", mpData);
       const errMsg = mpData?.message || mpData?.error || JSON.stringify(mpData);
       return new Response(
         JSON.stringify({ error: "Erro ao criar pagamento: " + errMsg }),
@@ -93,24 +103,21 @@ export default async function handleMercadoPago(req: Request, ctx: HandlerContex
       );
     }
 
-    await supabaseAdmin.from("group_members").upsert({
-      group_id, user_id,
-      status: "pending",
-      payment_status: "awaiting_entrance",
-      gateway: "mercadopago",
-    }, { onConflict: "group_id, user_id" });
+    const initialStatus = await getInitialPaymentStatus(supabaseAdmin, group_id, user_id, true);
 
     return Response.json(
       {
         preference_id: mpData.id,
         init_point: mpData.init_point,
         sandbox_init_point: mpData.sandbox_init_point,
-        payment_type: "entrance",
+        payment_type: type,
         gateway: "mercadopago",
+        total_amount: totalAmount,
+        entrance_amount: entranceAmount,
+        subscription_amount: subscriptionAmount,
       },
       { headers: corsHeaders }
     );
-
   } else {
     // Subscription
     const { data: member } = await supabaseAdmin
@@ -135,11 +142,18 @@ export default async function handleMercadoPago(req: Request, ctx: HandlerContex
     }
 
     if (member?.subscription_deadline && new Date(member.subscription_deadline) < new Date()) {
-      await supabaseAdmin
-        .from("group_members")
-        .update({ payment_status: "expired", status: "cancelled", left_at: new Date().toISOString() })
-        .eq("group_id", group_id)
-        .eq("user_id", user_id);
+      // Quem tem assinatura paga e vigente continua no grupo: o prazo de 12h
+      // é o prazo para ASSINATAR depois da entrada, não para revogar acesso.
+      const assinatura = await buscarAssinaturaVigente(supabaseAdmin, user_id, group_id);
+      if (!assinatura) {
+        await supabaseAdmin
+          .from("group_members")
+          .update({ payment_status: "expired", status: "cancelled", left_at: new Date().toISOString() })
+          .eq("group_id", group_id)
+          .eq("user_id", user_id);
+      } else {
+        console.log(`[mercadopago] prazo de 12h expirou, mas a assinatura ${assinatura.id} esta em vigor — vinculo mantido`);
+      }
 
       return new Response(
         JSON.stringify({ error: "Prazo de 12h expirou." }),
@@ -220,9 +234,13 @@ export default async function handleMercadoPago(req: Request, ctx: HandlerContex
         amount: subscriptionAmount,
         status: "pending",
         gateway: "mercadopago",
+        payment_method: body.payment_method || null,
         mercado_pago_status: "pending",
         external_reference: `${group_id}:${user_id}:subscription`,
         started_at: new Date().toISOString(),
+        custom_cycle_months: cycle === "custom" ? (Number(body.custom_cycle_months) || null) : null,
+        custom_cycle_days: cycle === "days" ? (Number(body.custom_cycle_days) || null) : null,
+        custom_cycle_label: body.custom_cycle_label || null,
       }, { onConflict: "user_id, group_id" });
 
     await supabaseAdmin

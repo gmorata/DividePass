@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
     const { error: resetError } = await supabaseAdmin
       .from("group_members")
       .update({
-        payment_status: "awaiting_entrance",
+        payment_status: "first_attempt",
         status: "pending",
         left_at: null,
         entrance_paid_at: null,

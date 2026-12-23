@@ -1,6 +1,10 @@
 // Stripe handler for create-payment
 
 import { getGatewaySettings } from "./settings.ts";
+import { getInitialPaymentStatus } from "./status-helpers.ts";
+// Guarda de assinatura em vigor: o prazo de 12h da entrada NÃO pode encerrar
+// o vínculo de quem já tem assinatura paga.
+import { buscarAssinaturaVigente } from "../../_shared/subscription-guard.ts";
 
 interface HandlerContext {
   supabaseAdmin: any;
@@ -28,8 +32,10 @@ export default async function handleStripe(req: Request, ctx: HandlerContext) {
   const body = ctx.body || {};
   const type = payment_type || "subscription";
   const cycleMonths = months && months > 0 ? months : 1;
-  const cycle = billing_cycle || "monthly";
 
+  // O grupo vem ANTES do cálculo do ciclo: `group.billing_cycle` é o ciclo
+  // padrão do grupo. Usar `group` antes da declaração é TDZ (ReferenceError
+  // em runtime) — o `billing_cycle` do body pode não vir.
   const { data: group, error: groupError } = await supabaseAdmin
     .from("groups")
     .select("*, service:service_id(*)")
@@ -42,6 +48,8 @@ export default async function handleStripe(req: Request, ctx: HandlerContext) {
       { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
+
+  const cycle = billing_cycle || group.billing_cycle || "monthly";
 
   const stripeHeaders = {
     "Authorization": `Bearer ${stripeSecretKey}`,
@@ -56,17 +64,12 @@ export default async function handleStripe(req: Request, ctx: HandlerContext) {
 
     if (entranceAmount <= 0) {
       return new Response(
-        JSON.stringify({ error: "Este grupo não possui taxa de entrada" }),
+        JSON.stringify({ error: "Este grupo não possui taxa de adesão" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    await supabaseAdmin.from("group_members").upsert({
-      group_id, user_id,
-      status: "pending",
-      payment_status: "awaiting_entrance",
-      gateway: "stripe",
-    }, { onConflict: "group_id, user_id" });
+    const initialStatus = await getInitialPaymentStatus(supabaseAdmin, group_id, user_id, true);
 
     // Create Stripe Checkout Session for one-time payment
     const params = new URLSearchParams();
@@ -74,8 +77,8 @@ export default async function handleStripe(req: Request, ctx: HandlerContext) {
     params.append("payment_method_types[0]", "card");
     params.append("payment_method_types[1]", "pix");
     params.append("line_items[0][price_data][currency]", "brl");
-    params.append("line_items[0][price_data][product_data][name]", `Taxa de Entrada - ${group.name}`);
-    params.append("line_items[0][price_data][product_data][description]", `Pagamento único da taxa de entrada para o grupo ${group.name}`);
+    params.append("line_items[0][price_data][product_data][name]", `Taxa de Adesão - ${group.name}`);
+    params.append("line_items[0][price_data][product_data][description]", `Pagamento único da taxa de adesão para o grupo ${group.name}`);
     params.append("line_items[0][price_data][unit_amount]", String(Math.round(entranceAmount * 100)));
     params.append("line_items[0][quantity]", "1");
     params.append("success_url", successUrl);
@@ -137,11 +140,18 @@ export default async function handleStripe(req: Request, ctx: HandlerContext) {
     }
 
     if (member?.subscription_deadline && new Date(member.subscription_deadline) < new Date()) {
-      await supabaseAdmin
-        .from("group_members")
-        .update({ payment_status: "expired", status: "cancelled", left_at: new Date().toISOString() })
-        .eq("group_id", group_id)
-        .eq("user_id", user_id);
+      // Quem tem assinatura paga e vigente continua no grupo: o prazo de 12h
+      // é o prazo para ASSINATAR depois da entrada, não para revogar acesso.
+      const assinatura = await buscarAssinaturaVigente(supabaseAdmin, user_id, group_id);
+      if (!assinatura) {
+        await supabaseAdmin
+          .from("group_members")
+          .update({ payment_status: "expired", status: "cancelled", left_at: new Date().toISOString() })
+          .eq("group_id", group_id)
+          .eq("user_id", user_id);
+      } else {
+        console.log(`[stripe] prazo de 12h expirou, mas a assinatura ${assinatura.id} esta em vigor — vinculo mantido`);
+      }
 
       return new Response(
         JSON.stringify({ error: "Prazo de 12h expirou." }),
@@ -226,8 +236,12 @@ export default async function handleStripe(req: Request, ctx: HandlerContext) {
         amount: subscriptionAmount,
         status: "pending",
         gateway: "stripe",
+        payment_method: body.payment_method || null,
         external_reference: `${group_id}:${user_id}:subscription`,
         started_at: new Date().toISOString(),
+        custom_cycle_months: cycle === "custom" ? (Number(body.custom_cycle_months) || null) : null,
+        custom_cycle_days: cycle === "days" ? (Number(body.custom_cycle_days) || null) : null,
+        custom_cycle_label: body.custom_cycle_label || null,
       }, { onConflict: "user_id, group_id" });
 
     await supabaseAdmin

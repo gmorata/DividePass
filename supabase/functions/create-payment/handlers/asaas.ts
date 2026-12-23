@@ -1,6 +1,10 @@
 // Asaas handler for create-payment
 
 import { getGatewaySettings } from "./settings.ts";
+import { getInitialPaymentStatus } from "./status-helpers.ts";
+// Guarda de assinatura em vigor: o prazo de 12h da entrada NÃO pode encerrar
+// o vínculo de quem já tem assinatura paga.
+import { buscarAssinaturaVigente } from "../../_shared/subscription-guard.ts";
 
 interface HandlerContext {
   supabaseAdmin: any;
@@ -52,8 +56,10 @@ export default async function handleAsaas(req: Request, ctx: HandlerContext) {
 
   const body = ctx.body || {};
   const type = payment_type || "subscription";
-  const cycle = billing_cycle || "monthly";
 
+  // O grupo vem ANTES do cálculo do ciclo: `group.billing_cycle` é o ciclo
+  // padrão do grupo. Usar `group` antes da declaração é TDZ (ReferenceError
+  // em runtime) — o `billing_cycle` do body pode não vir.
   const { data: group, error: groupError } = await supabaseAdmin
     .from("groups")
     .select("*, service:service_id(*)")
@@ -66,6 +72,8 @@ export default async function handleAsaas(req: Request, ctx: HandlerContext) {
       { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
+
+  const cycle = billing_cycle || group.billing_cycle || "monthly";
 
   const asaasHeaders = {
     "access_token": asaasApiKey,
@@ -121,17 +129,12 @@ export default async function handleAsaas(req: Request, ctx: HandlerContext) {
 
     if (entranceAmount <= 0) {
       return new Response(
-        JSON.stringify({ error: "Este grupo não possui taxa de entrada" }),
+        JSON.stringify({ error: "Este grupo não possui taxa de adesão" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    await supabaseAdmin.from("group_members").upsert({
-      group_id, user_id,
-      status: "pending",
-      payment_status: "awaiting_entrance",
-      gateway: "asaas",
-    }, { onConflict: "group_id, user_id" });
+    const initialStatus = await getInitialPaymentStatus(supabaseAdmin, group_id, user_id, true);
 
     // Create one-time payment
     const paymentResp = await fetch(`${baseUrl}/payments`, {
@@ -142,7 +145,7 @@ export default async function handleAsaas(req: Request, ctx: HandlerContext) {
         billingType: "CREDIT_CARD",
         value: entranceAmount,
         dueDate: new Date().toISOString().split("T")[0],
-        description: `Taxa de Entrada - ${group.name}`,
+        description: `Taxa de Adesão - ${group.name}`,
         externalReference,
         notificationUrl: webhookUrl,
       }),
@@ -199,11 +202,18 @@ export default async function handleAsaas(req: Request, ctx: HandlerContext) {
     }
 
     if (member?.subscription_deadline && new Date(member.subscription_deadline) < new Date()) {
-      await supabaseAdmin
-        .from("group_members")
-        .update({ payment_status: "expired", status: "cancelled", left_at: new Date().toISOString() })
-        .eq("group_id", group_id)
-        .eq("user_id", user_id);
+      // Quem tem assinatura paga e vigente continua no grupo: o prazo de 12h
+      // é o prazo para ASSINATAR depois da entrada, não para revogar acesso.
+      const assinatura = await buscarAssinaturaVigente(supabaseAdmin, user_id, group_id);
+      if (!assinatura) {
+        await supabaseAdmin
+          .from("group_members")
+          .update({ payment_status: "expired", status: "cancelled", left_at: new Date().toISOString() })
+          .eq("group_id", group_id)
+          .eq("user_id", user_id);
+      } else {
+        console.log(`[asaas] prazo de 12h expirou, mas a assinatura ${assinatura.id} esta em vigor — vinculo mantido`);
+      }
 
       return new Response(
         JSON.stringify({ error: "Prazo de 12h expirou." }),
@@ -249,10 +259,14 @@ export default async function handleAsaas(req: Request, ctx: HandlerContext) {
         amount: subscriptionAmount,
         status: "pending",
         gateway: "asaas",
+        payment_method: body.payment_method || null,
         gateway_subscription_id: subData.id,
         gateway_status: subData.status,
         external_reference: externalReference,
         started_at: new Date().toISOString(),
+        custom_cycle_months: cycle === "custom" ? (Number(body.custom_cycle_months) || null) : null,
+        custom_cycle_days: cycle === "days" ? (Number(body.custom_cycle_days) || null) : null,
+        custom_cycle_label: body.custom_cycle_label || null,
       }, { onConflict: "user_id, group_id" });
 
     await supabaseAdmin

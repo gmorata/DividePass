@@ -1,9 +1,50 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { simulateAmount } from "../_shared/platformFee.ts";
+// Guarda de assinatura em vigor: o cancelamento do preapproval no gateway
+// não pode encerrar o acesso de quem tem período PAGO pela frente.
+import { buscarAssinaturaVigente } from "../_shared/subscription-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+async function verifyMpSignature(req: Request, body: string): Promise<boolean> {
+  const xSignature = req.headers.get("x-signature");
+  const xRequestId = req.headers.get("x-request-id");
+  if (!xSignature) return false;
+
+  const webhookSecret = Deno.env.get("MP_WEBHOOK_SECRET") || "";
+  if (!webhookSecret) {
+    console.warn("MP_WEBHOOK_SECRET not configured — skipping signature verification");
+    return true;
+  }
+
+  try {
+    const parts = xSignature.split(",").reduce((acc: Record<string, string>, part: string) => {
+      const [k, v] = part.split("=");
+      acc[k] = v;
+      return acc;
+    }, {});
+
+    const ts = parts["ts"];
+    const hash = parts["v1"];
+    if (!ts || !hash) return false;
+
+    const encoder = new TextEncoder();
+    const keyData = encoder.encode(webhookSecret);
+    const cryptoKey = await crypto.subtle.importKey("raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+
+    const payload = body + ts;
+    const signature = await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(payload));
+    const computedHash = Array.from(new Uint8Array(signature)).map(b => b.toString(16).padStart(2, "0")).join("");
+
+    return computedHash === hash;
+  } catch (err) {
+    console.error("Signature verification error:", err);
+    return false;
+  }
+}
 
 export default {
   fetch: async (req: Request) => {
@@ -20,6 +61,16 @@ export default {
 
       const body = await req.json();
       console.log("Webhook received:", JSON.stringify(body));
+
+      const bodyStr = JSON.stringify(body);
+      const isValid = await verifyMpSignature(req, bodyStr);
+      if (!isValid) {
+        console.error("Invalid MP webhook signature");
+        return new Response(JSON.stringify({ error: "Invalid signature" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
 
       const topic = body.type || body.topic || body.action;
       const resourceId = body.data?.id;
@@ -82,7 +133,27 @@ export default {
           return new Response("OK", { status: 200, headers: corsHeaders });
         }
 
-        // Taxa de entrada paga
+        // Handle combined payment type
+        if (paymentType === "combined") {
+          console.log(`Combined payment received for group ${group_id}, user ${user_id}`);
+          
+          // Call confirm-payment logic directly or use the shared function
+          const { confirmPayment } = await import("../confirm-payment/index.ts");
+          await confirmPayment({
+            gateway: "mercadopago",
+            group_id,
+            user_id,
+            payment_type: "combined",
+            amount,
+            status: "approved",
+            gateway_payment_id: String(resourceId),
+            payment_method: payment.payment_method_id || "mercado_pago",
+          });
+          
+          return new Response("OK", { status: 200, headers: corsHeaders });
+        }
+
+        // Taxa de adesão paga
         console.log(`Entrance fee paid for group ${group_id}, user ${user_id}`);
 
         const entranceDeadline = new Date();
@@ -90,14 +161,14 @@ export default {
 
         await supabaseAdmin
           .from("group_members")
-          .update({
+          .upsert({
+            group_id, user_id,
+            status: "active",
             payment_status: "entrance_paid",
             entrance_paid_at: paidAt,
             entrance_payment_id: String(resourceId),
             subscription_deadline: entranceDeadline.toISOString(),
-          })
-          .eq("group_id", group_id)
-          .eq("user_id", user_id);
+          }, { onConflict: "group_id, user_id" });
 
         // Registrar pagamento
         await supabaseAdmin
@@ -109,8 +180,17 @@ export default {
             transaction_code: String(resourceId),
             paid_at: paidAt,
             payment_type: "entrance",
-            notes: "Taxa de entrada - pagamento único",
+            notes: "Taxa de adesão - pagamento único",
           });
+
+        // Platform event: payment (entrance)
+        await supabaseAdmin.from("platform_events").insert({
+          event_type: "payment",
+          title: "Pagamento de adesão",
+          message: `Taxa de adesão de R$ ${amount.toFixed(2)} paga no grupo "${group.name}" via Mercado Pago.`,
+          metadata: JSON.stringify({ user_id, group_id, amount, gateway: "mercadopago", payment_type: "entrance", gateway_payment_id: String(resourceId) }),
+          created_by: user_id,
+        });
 
         // Credita wallet do dono
         if (group.owner_id && !group.is_official) {
@@ -128,13 +208,10 @@ export default {
             const totalFees = gatewayRate + platformRate;
             const ownerAmount = amount * (1 - totalFees);
 
-            await supabaseAdmin.rpc("credit_wallet", {
-              p_user_id: group.owner_id,
-              p_amount: ownerAmount,
-              p_description: `Taxa de entrada no grupo ${group.name}`,
-              p_reference_type: "entrance",
-              p_reference_id: null,
-            });
+            // Repasse feito pelo trigger do banco (trg_credit_wallet_on_payment),
+            // assim que a linha em `payments` entra como 'paid'. Creditar aqui
+            // duplicaria o valor.
+            console.log(`Repasse da taxa de adesao do grupo ${group_id} sera feito pelo trigger do banco`);
           } catch (walletErr) {
             console.error("Wallet credit error:", walletErr);
           }
@@ -164,9 +241,13 @@ export default {
           const parts = externalReference.split(":");
           group_id = parts[0];
           user_id = parts[1];
+        } else if (preapproval.external_reference && preapproval.external_reference.includes(":")) {
+          // Fallback: external_reference no preapproval
+          const parts = preapproval.external_reference.split(":");
+          group_id = parts[0];
+          user_id = parts[1];
         } else if (preapproval.preapproval_plan_id) {
           // Plano checkout - buscar plano no banco e encontrar a assinatura pendente
-          const planKey = null;
           const { data: planEntry } = await supabaseAdmin
             .from("app_settings")
             .select("key, value")
@@ -179,16 +260,31 @@ export default {
             return new Response("OK", { status: 200, headers: corsHeaders });
           }
 
-          // Extrair dados do plano: plan_{amount}_{freq}_{type}
           const planParts = planEntry.key.replace("plan_", "").split("_");
           const planAmount = parseFloat(planParts[0]);
 
-          // Buscar assinatura pendente mais recente para este plano
-          const { data: pendingSub } = await supabaseAdmin
+          // Usar payer email para desambiguar
+          const payerEmail = preapproval.payer_email || preapproval.card?.cardholder?.email;
+
+          let query = supabaseAdmin
             .from("user_subscriptions")
             .select("user_id, group_id")
             .eq("status", "pending")
-            .eq("amount", planAmount)
+            .eq("amount", planAmount);
+
+          if (payerEmail) {
+            // Join com users para filtrar por email
+            const { data: users } = await supabaseAdmin
+              .from("users")
+              .select("id")
+              .eq("email", payerEmail)
+              .limit(1);
+            if (users?.length) {
+              query = query.eq("user_id", users[0].id);
+            }
+          }
+
+          const { data: pendingSub } = await query
             .order("started_at", { ascending: false })
             .limit(1)
             .maybeSingle();
@@ -212,6 +308,56 @@ export default {
 
         console.log(`Preapproval status: ${preapproval.status} for group ${group_id}, user ${user_id}`);
 
+        // Tratar status que cancelam/pausam a assinatura
+        if (["cancelled", "paused", "expired"].includes(preapproval.status)) {
+          // O gateway parou a COBRANCA automática, mas o período já pago
+          // continua valendo até o vencimento (regra: a assinatura é ativa
+          // enquanto `renewal_due_at` não passa, com carência de 7 dias).
+          //
+          // Cancelar aqui tirava o grupo de quem estava em dia — o acesso
+          // precisa durar até o fim do período pago. Quem encerra o acesso
+          // depois é o job de status, pela data.
+          const assinatura = await buscarAssinaturaVigente(supabaseAdmin, user_id, group_id);
+          if (assinatura) {
+            console.log(
+              `Preapproval ${preapproval.status} — assinatura ${assinatura.id} ainda em vigor (venc. ${assinatura.renewal_due_at || assinatura.next_charge_at || "-"}); acesso mantido`,
+            );
+            await supabaseAdmin
+              .from("user_subscriptions")
+              .update({
+                mercado_pago_status: preapproval.status,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", assinatura.id);
+
+            return new Response("OK", { status: 200, headers: corsHeaders });
+          }
+
+          console.log(`Preapproval ${preapproval.status} — cancelling subscription locally`);
+          await supabaseAdmin
+            .from("user_subscriptions")
+            .update({
+              status: "cancelled",
+              billing_status: "cancelled",
+              mercado_pago_status: preapproval.status,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("user_id", user_id)
+            .eq("group_id", group_id);
+
+          await supabaseAdmin
+            .from("group_members")
+            .update({
+              status: "cancelled",
+              payment_status: "cancelled",
+              left_at: new Date().toISOString(),
+            })
+            .eq("user_id", user_id)
+            .eq("group_id", group_id);
+
+          return new Response("OK", { status: 200, headers: corsHeaders });
+        }
+
         // Só ativa quando status for "authorized"
         if (preapproval.status !== "authorized") {
           console.log(`Preapproval status ${preapproval.status}. Waiting for authorized.`);
@@ -230,17 +376,41 @@ export default {
           return new Response("OK", { status: 200, headers: corsHeaders });
         }
 
-        const cycle = group.billing_cycle || "monthly";
-        const cycleMonths =
-          cycle === "quarterly" ? 3 :
-          cycle === "semiannual" ? 6 :
-          cycle === "annual" ? 12 : 1;
+        // Buscar o pagamento mais recente para pegar o billing_cycle correto
+        const { data: latestPayment } = await supabaseAdmin
+          .from("payments")
+          .select("billing_cycle, custom_cycle_months, custom_cycle_days")
+          .eq("group_id", group_id)
+          .eq("user_id", user_id)
+          .eq("payment_type", "subscription")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const cycle = latestPayment?.billing_cycle || group.billing_cycle || "monthly";
+        const cycleDays = latestPayment?.custom_cycle_days || null;
+        const customCycleMonths = latestPayment?.custom_cycle_months || null;
 
         const subscriptionAmount = group.price_per_slot;
         const paidAt = preapproval.last_date_approved || new Date().toISOString();
 
+        // Calcular cycleMonths baseado no ciclo
+        const getCycleMonths = (c: string, cm: number | null) => {
+          if (c === "days") return 0;
+          if (c === "quarterly") return 3;
+          if (c === "semiannual") return 6;
+          if (c === "annual") return 12;
+          if (c === "custom") return cm || 1;
+          return 1;
+        };
+        const cycleMonths = getCycleMonths(cycle, customCycleMonths);
+
         const expiresAt = new Date();
-        expiresAt.setMonth(expiresAt.getMonth() + cycleMonths);
+        if (cycle === "days" && cycleDays) {
+          expiresAt.setDate(expiresAt.getDate() + cycleDays);
+        } else {
+          expiresAt.setMonth(expiresAt.getMonth() + cycleMonths);
+        }
 
         // Atualizar assinatura
         await supabaseAdmin
@@ -256,18 +426,20 @@ export default {
             external_reference: externalReference,
             started_at: new Date().toISOString(),
             expires_at: expiresAt.toISOString(),
+            // Vencimento do ciclo (data + ciclo): fonte da verdade da regra de
+            // status (atrasada no vencimento, cancelada depois de 7 dias).
+            renewal_due_at: expiresAt.toISOString(),
           }, { onConflict: "user_id, group_id" });
 
         // ACESSO LIBERADO
         await supabaseAdmin
           .from("group_members")
-          .update({
+          .upsert({
+            group_id, user_id,
             status: "active",
             payment_status: "active",
             joined_at: new Date().toISOString(),
-          })
-          .eq("group_id", group_id)
-          .eq("user_id", user_id);
+          }, { onConflict: "group_id, user_id" });
 
         // Registrar pagamento
         await supabaseAdmin
@@ -283,6 +455,26 @@ export default {
             notes: `Assinatura recorrente ${cycle}`,
           });
 
+        // Platform events: payment + member_joined
+        const { data: mpUser } = await supabaseAdmin
+          .from("users").select("name").eq("id", user_id).maybeSingle();
+
+        await supabaseAdmin.from("platform_events").insert({
+          event_type: "payment",
+          title: "Pagamento de assinatura",
+          message: `Assinatura de R$ ${subscriptionAmount.toFixed(2)} paga no grupo "${group.name}" via Mercado Pago.`,
+          metadata: JSON.stringify({ user_id, group_id, amount: subscriptionAmount, gateway: "mercadopago", payment_type: "subscription", gateway_payment_id: String(resourceId) }),
+          created_by: user_id,
+        });
+
+        await supabaseAdmin.from("platform_events").insert({
+          event_type: "member_joined",
+          title: "Membro ingressou no grupo",
+          message: `${mpUser?.name || user_id} ingressou no grupo "${group.name}".`,
+          metadata: JSON.stringify({ user_id, group_id, amount: subscriptionAmount, gateway: "mercadopago" }),
+          created_by: user_id,
+        });
+
         // Credita wallet do dono
         if (group.owner_id && !group.is_official) {
           try {
@@ -294,18 +486,12 @@ export default {
 
             const memberName = memberUser?.name || "Membro";
 
-            const { data: settingsData } = await supabaseAdmin
-              .from("app_settings")
-              .select("key, value")
-              .in("key", ["gateway_fee_percent", "platform_fee_percent"]);
-
-            const settings: Record<string, string> = {};
-            settingsData?.forEach(s => { settings[s.key] = s.value; });
-
-            const gatewayRate = parseFloat(settings.gateway_fee_percent || "4.98") / 100;
-            const platformRate = parseFloat(settings.platform_fee_percent || "3.95") / 100;
-            const totalFees = gatewayRate + platformRate;
-            const ownerAmount = subscriptionAmount * (1 - totalFees);
+            // Margem pela faixa da plataforma. A FAIXA e escolhida pelo preco
+            // MENSAL do grupo; a margem e aplicada sobre o valor cobrado no
+            // ciclo. O credito real vem do trigger do banco
+            // (trg_credit_wallet_on_payment) — aqui e so o log.
+            const sim = simulateAmount(subscriptionAmount, group.price_per_slot);
+            const ownerAmount = sim.net;
 
             const { data: subData } = await supabaseAdmin
               .from("user_subscriptions")
@@ -314,13 +500,12 @@ export default {
               .eq("group_id", group_id)
               .maybeSingle();
 
-            await supabaseAdmin.rpc("credit_wallet", {
-              p_user_id: group.owner_id,
-              p_amount: ownerAmount,
-              p_description: `Assinatura de ${memberName} no grupo ${group.name}`,
-              p_reference_type: "subscription",
-              p_reference_id: subData?.id || null,
-            });
+            // Repasse feito pelo trigger do banco (trg_credit_wallet_on_payment).
+            console.log(`Repasse da assinatura do grupo ${group_id} sera feito pelo trigger do banco`);
+            console.log(
+              `  margem da plataforma: ${sim.percent}% (faixa pelo preco mensal R$ ${Number(group.price_per_slot || 0).toFixed(2)})` +
+              ` | taxa R$ ${sim.platformFee.toFixed(2)} | liquido para o dono R$ ${ownerAmount.toFixed(2)}`,
+            );
           } catch (walletErr) {
             console.error("Wallet credit error:", walletErr);
           }
