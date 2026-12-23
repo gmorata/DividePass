@@ -10,6 +10,7 @@ import GroupRules from '../../components/GroupRules';
 import { groupPeriodLabel, groupPriceSuffix } from '../../lib/subscriptionCycles';
 import { grupoEsgotado, grupoDesativado, grupoIndisponivel, statusGrupoLabel } from '../../lib/groupEstado';
 import { resolveGroupContent, videoEmbed, COMPRA_DEFINITIVA } from '../../lib/credentialMode';
+import DownloadsList from '../../components/DownloadsList';
 import './GroupDetail.css';
 
 
@@ -306,6 +307,7 @@ function GroupDetail() {
               <span>Vídeo demonstrativo em breve — o passo a passo acima já mostra como você recebe e usa.</span>
             </div>
           )}
+          <DownloadsList downloads={content.downloads} />
         </div>
         )}
       </div>

@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase';
 import { optimizeImage } from '../../lib/imageOptimizer';
 import { fetchPlansForService, saveServicePlans } from '../../lib/platformPlans';
 import PlatformPlansEditor from '../../components/group-creation/PlatformPlansEditor';
+import DownloadsEditor from '../../components/DownloadsEditor';
+import { normalizeDownloads, cleanDownloads } from '../../lib/downloads';
 import './Platforms.css';
 
 /* A tabela `service_plans` nasce com RLS ligado e sem policy: sem a migration,
@@ -100,6 +102,7 @@ function PlatformForm() {
   const [iconPreview, setIconPreview] = useState('');
   /* Planos padrão da plataforma (service_plans). */
   const [plans, setPlans] = useState([]);
+  const [downloads, setDownloads] = useState([]);
   const [originalPlanIds, setOriginalPlanIds] = useState([]);
   const [creatingDraft, setCreatingDraft] = useState(false);
 
@@ -196,6 +199,7 @@ function PlatformForm() {
         requires_email_code: data.requires_email_code === true,
       });
       setIconPreview(data.icon_url || '');
+      setDownloads(normalizeDownloads(data.downloads, null));
       setLoading(false);
 
       // Planos da plataforma (só os desta). O recarregamento depois de
@@ -285,6 +289,7 @@ function PlatformForm() {
         featured: formData.featured,
         pinned: formData.pinned,
         requires_email_code: formData.requires_email_code === true,
+        downloads: cleanDownloads(downloads),
       };
 
       let updateError = null;
@@ -318,6 +323,17 @@ function PlatformForm() {
         setWarning(
           'A opção "confirmação por e-mail" não foi salva: a coluna requires_email_code ainda não existe no banco. Aplique database/EXECUTAR-2026-11-07-plataforma-codigo-email.sql.',
         );
+        setPlatform(prev => ({ ...prev, ...rest }));
+      } else if (updateError && /downloads/i.test(updateError.message || '')
+        && /(does not exist|nao existe|não existe|unknown column|PGRST204|42703)/i.test(updateError.message || '')) {
+        const rest = { ...payload };
+        delete rest.downloads;
+        const retry = await supabase
+          .from('streaming_services')
+          .update(rest)
+          .eq('id', platform.id);
+        if (retry.error) throw retry.error;
+        setWarning('Os downloads por plataforma não foram salvos: a coluna downloads ainda não existe no banco.');
         setPlatform(prev => ({ ...prev, ...rest }));
       } else if (updateError) {
         /* Erro de verdade (RLS, outra coluna, etc.): mostra a causa real. */
@@ -567,6 +583,9 @@ function PlatformForm() {
                 rows={3}
               />
             </div>
+
+            <DownloadsEditor value={downloads} onChange={setDownloads}
+              scopeId={platform?.id || 'nova-plataforma'} />
 
             <div className="form-group">
               <label>URL do site oficial</label>

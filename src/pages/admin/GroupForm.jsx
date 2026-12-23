@@ -22,6 +22,8 @@ import { EVENT_META, formatFullDate, parseMetadata } from './eventLogMeta';
 import AdsToggle from '../../components/AdsToggle';
 import MemberCredentials from './MemberCredentials';
 import MediaUploadField from '../../components/MediaUploadField';
+import DownloadsEditor from '../../components/DownloadsEditor';
+import { normalizeDownloads, cleanDownloads } from '../../lib/downloads';
 import { credentialMode, faqToText, textToFaq, CREDENTIAL_MODE_INFO, COMPRA_DEFINITIVA, defaultFaq } from '../../lib/credentialMode';
 
 import WizardSteps from '../../components/group-creation/WizardSteps';
@@ -125,6 +127,7 @@ function stripMissingGroupColumns(payload, error) {
     { field: 'faq', test: (err) => isMissingColumn(err, 'faq') },
     { field: 'video_url', test: (err) => isMissingColumn(err, 'video_url') },
     { field: 'download_url', test: (err) => isMissingColumn(err, 'download_url') },
+    { field: 'downloads', test: (err) => isMissingColumn(err, 'downloads') },
     { field: 'how_it_works', test: (err) => isMissingColumn(err, 'how_it_works') },
   ];
 
@@ -433,6 +436,7 @@ function GroupForm() {
   const [faqText, setFaqText] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [downloadUrl, setDownloadUrl] = useState('');
+  const [downloads, setDownloads] = useState([]);
   const [howItWorks, setHowItWorks] = useState('');
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
@@ -899,6 +903,7 @@ function GroupForm() {
             setFaqText(faqToText(group.faq));
             setVideoUrl(group.video_url || '');
             setDownloadUrl(group.download_url || '');
+            setDownloads(normalizeDownloads(group.downloads, group.download_url));
             setHowItWorks(group.how_it_works || '');
           }
 
@@ -1227,7 +1232,10 @@ function GroupForm() {
         credential_mode: credMode,
         faq: textToFaq(faqText).length ? textToFaq(faqText) : null,
         video_url: videoUrl.trim() || null,
-        download_url: downloadUrl.trim() || null,
+        // Downloads por plataforma; download_url legado = primeira opção,
+        // para telas antigas continuarem mostrando um botão.
+        downloads: cleanDownloads(downloads),
+        download_url: cleanDownloads(downloads)[0]?.url || downloadUrl.trim() || null,
         how_it_works: howItWorks.trim() || null,
       };
 
@@ -1879,9 +1887,8 @@ function GroupForm() {
                       <>
                         <MediaUploadField kind="video" label="Vídeo demonstrativo — subir arquivo ou URL"
                           value={videoUrl} onChange={setVideoUrl} scopeId={groupId || 'novo-grupo'} />
-                        <MediaUploadField kind="download" label="Arquivo de download (Gateway) — subir ou URL DividePass"
-                          value={downloadUrl} onChange={setDownloadUrl} scopeId={groupId || 'novo-grupo'}
-                          urlPlaceholder="…ou cole uma URL DividePass do arquivo" />
+                        <DownloadsEditor value={downloads} onChange={setDownloads}
+                          scopeId={groupId || 'novo-grupo'} legacyUrl={downloadUrl} />
                         <div className="form-group">
                           <label>Como funciona (texto curto na página do grupo)</label>
                           <textarea value={howItWorks} onChange={e => setHowItWorks(e.target.value)} rows={2}
@@ -2601,9 +2608,8 @@ function GroupForm() {
             </div>
             <MediaUploadField kind="video" label="Vídeo demonstrativo — subir arquivo ou URL"
               value={videoUrl} onChange={setVideoUrl} scopeId={groupId || 'novo-grupo'} />
-            <MediaUploadField kind="download" label="Arquivo de download (Gateway) — subir ou URL DividePass"
-              value={downloadUrl} onChange={setDownloadUrl} scopeId={groupId || 'novo-grupo'}
-              urlPlaceholder="…ou cole uma URL DividePass do arquivo" />
+            <DownloadsEditor value={downloads} onChange={setDownloads}
+              scopeId={groupId || 'novo-grupo'} legacyUrl={downloadUrl} />
           </div>
           <div className="form-group">
             <label>Como funciona (texto curto na página do grupo)</label>

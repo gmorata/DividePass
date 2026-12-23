@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import MediaUploadField from '../../components/MediaUploadField';
+import DownloadsEditor from '../../components/DownloadsEditor';
+import { cleanDownloads } from '../../lib/downloads';
 
 /* Credencial individual por membro (modo individual / via parceiro).
  * Cada pessoa vê só a própria (RLS em member_credentials); aqui o admin/dono
@@ -38,14 +40,21 @@ export default function MemberCredentials({ groupId, members }) {
       gateway_url: row.gateway_url || null,
       base_url: row.base_url || null,
       video_url: row.video_url || null,
-      download_url: row.download_url || null,
+      downloads: cleanDownloads(row.downloads),
+      download_url: cleanDownloads(row.downloads)[0]?.url || row.download_url || null,
       steps: row.steps_text ? row.steps_text.split('\n').map((x) => x.trim()).filter(Boolean) : (row.steps || null),
       status: row.status || 'pending',
       delivered_at: row.status === 'delivered' ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
     };
-    const { data, error } = await supabase.from('member_credentials')
+    let { data, error } = await supabase.from('member_credentials')
       .upsert(payload, { onConflict: 'group_id,user_id' }).select().single();
+    if (error && /downloads/.test(error.message || '')) {
+      // migration de downloads ainda não aplicada: salva sem a coluna nova
+      const { downloads: _omit, ...semDownloads } = payload;
+      ({ data, error } = await supabase.from('member_credentials')
+        .upsert(semDownloads, { onConflict: 'group_id,user_id' }).select().single());
+    }
     setSaving('');
     if (error) { alert('Erro ao salvar: ' + error.message); return; }
     setRows((prev) => ({ ...prev, [member.user_id]: data }));
@@ -94,9 +103,8 @@ export default function MemberCredentials({ groupId, members }) {
               <input value={row.base_url || ''} onChange={(e) => set(m.user_id, 'base_url', e.target.value)} placeholder="https://…/v1" /></div>
             <MediaUploadField kind="video" label="Vídeo — subir ou URL DividePass"
               value={row.video_url || ''} onChange={(v) => set(m.user_id, 'video_url', v)} scopeId={groupId} />
-            <MediaUploadField kind="download" label="Download Gateway — subir ou URL DividePass"
-              value={row.download_url || ''} onChange={(v) => set(m.user_id, 'download_url', v)} scopeId={groupId}
-              urlPlaceholder="nunca domínio do fornecedor" />
+            <DownloadsEditor value={row.downloads} legacyUrl={row.download_url}
+              onChange={(v) => set(m.user_id, 'downloads', v)} scopeId={groupId} />
             <div className="form-group"><label>Passos (um por linha)</label>
               <textarea rows={3} value={row.steps_text ?? (row.steps || []).join('\n')}
                 onChange={(e) => set(m.user_id, 'steps_text', e.target.value)} /></div>

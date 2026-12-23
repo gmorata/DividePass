@@ -1,0 +1,39 @@
+/* Editor dinâmico de downloads por plataforma (admin). */
+.downloads-editor .de-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted, #9ca3af);
+  margin: 0.25rem 0 0.75rem;
+}
+
+.downloads-editor .de-row {
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  border-radius: 0.8rem;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.downloads-editor .de-row-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.downloads-editor .de-row-head select {
+  flex: 0 0 130px;
+}
+
+.downloads-editor .de-row-head input {
+  flex: 1;
+  min-width: 0;
+}
+
+.downloads-editor .de-remove {
+  flex: 0 0 auto;
+}
+
+.downloads-editor .de-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}

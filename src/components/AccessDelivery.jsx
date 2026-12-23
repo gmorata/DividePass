@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Copy, Check, Download, PlayCircle, KeyRound, Globe, Clock } from 'lucide-react';
 import { toast } from 'sonner';
+import DownloadsList from './DownloadsList';
+import { normalizeDownloads } from '../lib/downloads';
 import './AccessDelivery.css';
 
 /* Entrega de credencial individual (token/API) — padrão visual aprovado:
@@ -36,9 +38,10 @@ function Campo({ rotulo, valor, icone: Icone }) {
 }
 
 export default function AccessDelivery({
-  keyValue, gatewayUrl, baseUrl, videoUrl, downloadUrl, deliveryUrl,
+  keyValue, gatewayUrl, baseUrl, videoUrl, downloadUrl, downloads, deliveryUrl,
   steps, items, pending, produto,
 }) {
+  const downloadItems = normalizeDownloads(downloads, downloadUrl);
   const passos = steps?.length ? steps : PASSOS_TOKEN_PADRAO;
   const textoTudo = [
     produto ? `Produto: ${produto}` : null,
@@ -68,6 +71,12 @@ export default function AccessDelivery({
         <p><Clock size={15} /> Pagamento confirmado. A entrega via parceiro é em até
           <strong> 48 horas úteis</strong> e você é avisado quando estiver pronta.
           Sua credencial aparecerá aqui, só para você.</p>
+        {downloadItems.length > 0 && (
+          <>
+            <p className="ad-sub">Enquanto isso, já pode baixar o aplicativo para o seu aparelho:</p>
+            <DownloadsList downloads={downloadItems} />
+          </>
+        )}
       </div>
     );
   }
@@ -89,9 +98,9 @@ export default function AccessDelivery({
           {deliveryUrl && (
             <a className="ad-btn ad-btn-primary" href={deliveryUrl} target="_blank" rel="noreferrer"><Globe size={15} /> Abrir meu acesso</a>
           )}
-          {downloadUrl
-            ? <a className="ad-btn" href={downloadUrl} target="_blank" rel="noreferrer"><Download size={15} /> Baixar Gateway</a>
-            : <button type="button" className="ad-btn" disabled title="Download em preparação"><Download size={15} /> Baixar Gateway (em breve)</button>}
+          {downloadItems.length === 0 && (
+            <button type="button" className="ad-btn" disabled title="Download em preparação"><Download size={15} /> Baixar aplicativo (em breve)</button>
+          )}
           {videoUrl
             ? <a className="ad-btn" href={videoUrl} target="_blank" rel="noreferrer"><PlayCircle size={15} /> Ver o vídeo</a>
             : <button type="button" className="ad-btn" disabled><PlayCircle size={15} /> Ver o vídeo (em breve)</button>}
@@ -99,6 +108,7 @@ export default function AccessDelivery({
         {/\.(mp4|webm)(\?|$)/i.test(videoUrl || '') && (
           <video className="ad-video" src={videoUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 12, background: '#000', margin: '0.5rem 0' }} />
         )}
+        <DownloadsList downloads={downloadItems} />
         <ol className="ad-steps">
           {passos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}
         </ol>

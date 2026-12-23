@@ -1,0 +1,71 @@
+/* Botões de download por plataforma (grupo + entrega). */
+.dl-list {
+  margin: 0.75rem 0;
+}
+
+.dl-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted, #9ca3af);
+  margin-bottom: 0.55rem;
+}
+
+.dl-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.dl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+  background: var(--surface, rgba(124, 58, 237, 0.08));
+  color: var(--text, inherit);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.dl-btn:hover {
+  border-color: var(--primary, #7c3aed);
+  transform: translateY(-1px);
+}
+
+.dl-btn-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.dl-btn-text strong {
+  font-size: 0.88rem;
+}
+
+.dl-btn-text small {
+  font-size: 0.7rem;
+  color: var(--text-muted, #9ca3af);
+}
+
+@media (max-width: 640px) {
+  .dl-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dl-btn {
+    justify-content: flex-start;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .dl-btn-text strong {
+    font-size: 0.8rem;
+  }
+}

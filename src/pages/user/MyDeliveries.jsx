@@ -233,6 +233,7 @@ function MyDeliveries() {
                       baseUrl={e.base_url}
                       videoUrl={e.video_url}
                       downloadUrl={e.download_url}
+                      downloads={e.downloads}
                       steps={e.steps}
                       deliveryUrl={linkDividePass}
                       items={[{ nome: e.produto || 'Acesso individual', detalhe: e.grupo_nome }]}

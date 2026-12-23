@@ -742,7 +742,8 @@ function ServiceCredentials() {
                 gatewayUrl={minhaIndividual?.gateway_url}
                 baseUrl={minhaIndividual?.base_url}
                 videoUrl={minhaIndividual?.video_url || content.videoUrl}
-                downloadUrl={minhaIndividual?.download_url}
+                downloadUrl={minhaIndividual?.download_url || group.download_url}
+                downloads={minhaIndividual?.downloads?.length ? minhaIndividual.downloads : content.downloads}
                 steps={minhaIndividual?.steps}
                 items={[{ nome: service.full_name || service.name, detalhe: group.name }]}
               />

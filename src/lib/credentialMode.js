@@ -1,3 +1,5 @@
+import { mergeDownloads } from './downloads.js';
+
 /* Modo da credencial do grupo: compartilhada x individual.
  *
  * - shared: grupo multiusuário — até X pessoas dividem a MESMA conta/login.
@@ -108,6 +110,8 @@ export function resolveGroupContent(group, service) {
     videoUrl: group?.video_url || service?.video_url || null,
     howItWorks: group?.how_it_works || service?.how_it_works || null,
     delivery: deliveryExpectation(group),
+    // Downloads por plataforma: serviço é a base, grupo complementa/sobrescreve.
+    downloads: mergeDownloads(service?.downloads, group?.downloads, group?.download_url),
   };
 }
 

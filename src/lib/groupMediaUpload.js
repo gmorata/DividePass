@@ -18,9 +18,9 @@ export const MEDIA_LIMITS = {
   download: {
     label: 'Arquivo de download (Gateway)',
     maxBytes: 100 * 1024 * 1024, // 100 MB
-    accept: '.zip,.exe,.msi,.dmg,.pkg,.pdf,.tar,.gz',
-    exts: ['zip', 'exe', 'msi', 'dmg', 'pkg', 'pdf', 'tar', 'gz'],
-    hint: 'ZIP, instalador ou PDF, até 100 MB',
+    accept: '.zip,.exe,.msi,.dmg,.pkg,.apk,.ipa,.appimage,.deb,.pdf,.tar,.gz',
+    exts: ['zip', 'exe', 'msi', 'dmg', 'pkg', 'apk', 'ipa', 'appimage', 'deb', 'pdf', 'tar', 'gz'],
+    hint: 'ZIP, instalador (Windows/Mac/Android/iOS/Linux) ou PDF, até 100 MB',
   },
 };
 
