@@ -18,9 +18,9 @@ export const MEDIA_LIMITS = {
   download: {
     label: 'Arquivo de download (Gateway)',
     maxBytes: 100 * 1024 * 1024, // 100 MB
-    accept: '.zip,.exe,.msi,.dmg,.pkg,.apk,.ipa,.appimage,.deb,.pdf,.tar,.gz',
-    exts: ['zip', 'exe', 'msi', 'dmg', 'pkg', 'apk', 'ipa', 'appimage', 'deb', 'pdf', 'tar', 'gz'],
-    hint: 'ZIP, instalador (Windows/Mac/Android/iOS/Linux) ou PDF, até 100 MB',
+    accept: '.zip,.rar,.7z,.tar,.gz,.tgz,.bz2,.xz,.exe,.msi,.dmg,.pkg,.apk,.ipa,.appimage,.deb,.pdf',
+    exts: ['zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'exe', 'msi', 'dmg', 'pkg', 'apk', 'ipa', 'appimage', 'deb', 'pdf'],
+    hint: 'ZIP, RAR, 7Z, TAR/GZ, instalador (Windows/Mac/Android/iOS/Linux) ou PDF, até 100 MB',
   },
 };
 
@@ -34,6 +34,30 @@ export function formatBytes(bytes) {
 function extOf(name) {
   return String(name || '').split('.').pop().toLowerCase();
 }
+
+/* Navegador nem sempre informa o tipo de .rar/.7z etc. — sem Content-Type
+ * o Storage pode recusar pelo MIME. Mapeia pela extensão já validada. */
+const MIME_BY_EXT = {
+  zip: 'application/zip',
+  rar: 'application/vnd.rar',
+  '7z': 'application/x-7z-compressed',
+  tar: 'application/x-tar',
+  gz: 'application/gzip',
+  tgz: 'application/gzip',
+  bz2: 'application/x-bzip2',
+  xz: 'application/x-xz',
+  exe: 'application/x-msdownload',
+  msi: 'application/x-msdownload',
+  dmg: 'application/x-apple-diskimage',
+  pkg: 'application/octet-stream',
+  apk: 'application/vnd.android.package-archive',
+  ipa: 'application/octet-stream',
+  appimage: 'application/octet-stream',
+  deb: 'application/x-debian-package',
+  pdf: 'application/pdf',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+};
 
 export function validateMediaFile(kind, file) {
   const lim = MEDIA_LIMITS[kind];
@@ -85,7 +109,7 @@ export async function uploadGroupMedia(kind, file, { scopeId, onProgress } = {})
     xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     if (apikey) xhr.setRequestHeader('apikey', apikey);
     xhr.setRequestHeader('x-upsert', 'false');
-    if (file.type) xhr.setRequestHeader('Content-Type', file.type);
+    xhr.setRequestHeader('Content-Type', file.type || MIME_BY_EXT[extOf(file.name)] || 'application/octet-stream');
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) {
         onProgress(Math.round((e.loaded / e.total) * 100));
@@ -98,6 +122,8 @@ export async function uploadGroupMedia(kind, file, { scopeId, onProgress } = {})
         const body = JSON.parse(xhr.responseText || '{}');
         if (/bucket.*not found/i.test(body.message || '')) {
           msg = 'Bucket group-media ainda não criado — aplicar group-media-storage.sql.';
+        } else if (/mime|invalid.*type/i.test(body.message || '')) {
+          msg = `Tipo não aceito pelo servidor: envie ${MEDIA_LIMITS[kind].hint}.`;
         } else if (xhr.status === 403) {
           msg = 'Sem permissão para enviar (só admin/dono do grupo).';
         } else if (body.message) msg = body.message;
