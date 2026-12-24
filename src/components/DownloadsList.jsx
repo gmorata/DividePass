@@ -1,5 +1,7 @@
-import { Download, Monitor, Apple, Smartphone, Play, Terminal, FileDown } from 'lucide-react';
+import { useState } from 'react';
+import { Download, Monitor, Apple, Smartphone, Play, Terminal, FileDown, Loader2 } from 'lucide-react';
 import { normalizeDownloads, osLabel } from '../lib/downloads';
+import { isManifestUrl, downloadManifestFile } from '../lib/groupMediaUpload';
 import './DownloadsList.css';
 
 const OS_ICONS = {
@@ -11,17 +13,59 @@ const OS_ICONS = {
   other: FileDown,
 };
 
-/** Botões de download por plataforma — um por opção configurada no admin. */
+/** Botões de download por plataforma — um por opção configurada no admin.
+ * Arquivo grande (acima do teto do servidor) é salvo fatiado: o clique
+ * baixa as partes e remonta o arquivo original aqui no navegador. */
 export default function DownloadsList({ downloads, legacyUrl, title = 'Baixe o aplicativo' }) {
   const items = normalizeDownloads(downloads, legacyUrl);
+  const [busy, setBusy] = useState(null); // índice baixando
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState('');
   if (!items.length) return null;
+
+  const handleManifest = async (idx, url) => {
+    if (busy !== null) return;
+    setBusy(idx);
+    setProgress(0);
+    setError('');
+    try {
+      await downloadManifestFile(url, setProgress);
+    } catch (e) {
+      setError(e.message || 'Falha no download. Tente de novo.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div className="dl-list">
       {title && <span className="dl-title"><Download size={14} /> {title}</span>}
       <div className="dl-buttons">
         {items.map((d, i) => {
           const Icon = OS_ICONS[d.os] || FileDown;
-          return (
+          const inner = (
+            <>
+              <Icon size={17} aria-hidden="true" />
+              <span className="dl-btn-text">
+                <strong>{d.label}</strong>
+                <small>{busy === i ? `Baixando… ${progress}%` : osLabel(d.os)}</small>
+              </span>
+              {busy === i
+                ? <Loader2 size={15} className="spin" aria-hidden="true" />
+                : <Download size={15} aria-hidden="true" />}
+            </>
+          );
+          return isManifestUrl(d.url) ? (
+            <button
+              key={`${d.os}-${i}`}
+              type="button"
+              className="dl-btn"
+              disabled={busy !== null}
+              onClick={() => handleManifest(i, d.url)}
+            >
+              {inner}
+            </button>
+          ) : (
             <a
               key={`${d.os}-${i}`}
               className="dl-btn"
@@ -30,16 +74,12 @@ export default function DownloadsList({ downloads, legacyUrl, title = 'Baixe o a
               rel="noreferrer"
               download
             >
-              <Icon size={17} aria-hidden="true" />
-              <span className="dl-btn-text">
-                <strong>{d.label}</strong>
-                <small>{osLabel(d.os)}</small>
-              </span>
-              <Download size={15} aria-hidden="true" />
+              {inner}
             </a>
           );
         })}
       </div>
+      {error && <p className="dl-error">{error}</p>}
     </div>
   );
 }

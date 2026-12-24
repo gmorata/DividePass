@@ -69,3 +69,7 @@
     font-size: 0.8rem;
   }
 }
+
+button.dl-btn { font: inherit; cursor: pointer; text-align: left; }
+button.dl-btn:disabled { opacity: 0.7; cursor: wait; }
+.dl-error { color: #f87171; font-size: 0.8rem; margin-top: 0.4rem; }
