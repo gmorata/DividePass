@@ -94,6 +94,7 @@ function PlatformForm() {
   const [savingPlans, setSavingPlans] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
+  const [showCategories, setShowCategories] = useState(false);
   const [warning, setWarning] = useState('');
   const [plansError, setPlansError] = useState('');
   const [plansOk, setPlansOk] = useState('');
@@ -540,13 +541,19 @@ function PlatformForm() {
 
             <div className="form-group">
               <label>Categoria *</label>
+              {!showCategories ? (
+                <button type="button" className="category-collapsed" onClick={() => setShowCategories(true)} aria-expanded="false">
+                  <span>{CATEGORIES.find(c => c.value === formData.category)?.icon} {CATEGORIES.find(c => c.value === formData.category)?.label || formData.category}</span>
+                  <span className="category-collapsed-hint">Trocar categoria ▾</span>
+                </button>
+              ) : (
               <div className="category-selector">
                 {CATEGORIES.map(cat => (
                   <button
                     key={cat.value}
                     type="button"
                     className={`category-option ${formData.category === cat.value ? 'selected' : ''}`}
-                    onClick={() => setFormData({ ...formData, category: cat.value })}
+                    onClick={() => { setFormData({ ...formData, category: cat.value }); setShowCategories(false); }}
                   >
                     <span className="category-option-icon">{cat.icon}</span>
                     <span className="category-option-label">{cat.label}</span>
@@ -554,6 +561,7 @@ function PlatformForm() {
                   </button>
                 ))}
               </div>
+              )}
             </div>
 
             <div className="form-row-3">

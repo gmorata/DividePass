@@ -1523,3 +1523,18 @@
   margin-top: 2px;
   color: var(--warning);
 }
+
+/* Planos colapsados + arrastar para reordenar */
+.plan-editor-card.is-collapsed { padding: 0.55rem 0.8rem; }
+.plan-editor-card.is-collapsed .plan-editor-head { margin-bottom: 0; flex-wrap: nowrap; }
+.plan-editor-card.drag-over { outline: 2px dashed var(--primary, #7c3aed); outline-offset: -2px; }
+.plan-drag-handle { cursor: grab; color: var(--text-muted); display: flex; flex-shrink: 0; touch-action: none; }
+.plan-drag-handle:active { cursor: grabbing; }
+.plan-editor-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem;
+  background: none; border: none; cursor: pointer; text-align: left; padding: 0.35rem 0; color: inherit;
+}
+.plan-editor-toggle strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-editor-mini { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-chevron { flex-shrink: 0; color: var(--text-muted); transition: transform 0.2s; }
+.plan-editor-card.is-open .plan-chevron { transform: rotate(180deg); }

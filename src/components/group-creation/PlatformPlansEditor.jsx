@@ -1,4 +1,5 @@
-import { Plus, Trash2, Info, CheckCircle2, AlertTriangle, Loader2, Save } from 'lucide-react';
+import { useState } from 'react';
+import { Plus, Trash2, Info, CheckCircle2, AlertTriangle, Loader2, Save, GripVertical, ChevronDown } from 'lucide-react';
 import { brl } from '../../lib/platformFee';
 import { emptyPlanDraft } from '../../lib/platformPlans';
 import './GroupCreation.css';
@@ -29,8 +30,22 @@ export default function PlatformPlansEditor({
   success = '',
 }) {
   const list = plans || [];
+  /* Cards colapsados por padrão: só título + resumo. Clicar expande. */
+  const [expanded, setExpanded] = useState(() => new Set());
+  const [dragIndex, setDragIndex] = useState(null);
+  const [dragOver, setDragOver] = useState(null);
+  const planKey = (plan, index) => plan.id || plan._key || `new-${index}`;
+  const toggle = (key) => setExpanded(prev => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
 
-  const addPlan = () => onChange([...list, emptyPlanDraft()]);
+  const addPlan = () => {
+    const draft = { ...emptyPlanDraft(), _key: `draft-${Date.now()}` };
+    setExpanded(prev => new Set(prev).add(draft._key));
+    onChange([...list, draft]);
+  };
 
   const updatePlan = (index, patch) => {
     const next = list.map((p, i) => (i === index ? { ...p, ...patch } : p));
@@ -87,9 +102,45 @@ export default function PlatformPlansEditor({
             const invalidRange = min > 0 && max > 0 && min > max;
 
             return (
-              <div key={plan.id || `new-${index}`} className="plan-editor-card">
+              <div
+                key={planKey(plan, index)}
+                className={`plan-editor-card ${expanded.has(planKey(plan, index)) ? 'is-open' : 'is-collapsed'} ${dragOver === index && dragIndex !== null && dragIndex !== index ? 'drag-over' : ''}`}
+                onDragOver={e => { if (dragIndex !== null) { e.preventDefault(); setDragOver(index); } }}
+                onDrop={e => {
+                  e.preventDefault();
+                  if (dragIndex === null || dragIndex === index) return;
+                  const next = [...list];
+                  const [item] = next.splice(dragIndex, 1);
+                  next.splice(index, 0, item);
+                  onChange(next);
+                  setDragIndex(null); setDragOver(null);
+                }}
+              >
                 <div className="plan-editor-head">
-                  <strong>{plan.name || `Plano ${index + 1}`}</strong>
+                  <span
+                    className="plan-drag-handle"
+                    draggable={!disabled}
+                    onDragStart={e => { setDragIndex(index); e.dataTransfer.effectAllowed = 'move'; }}
+                    onDragEnd={() => { setDragIndex(null); setDragOver(null); }}
+                    title="Arraste para reordenar"
+                    aria-hidden="true"
+                  ><GripVertical size={18} /></span>
+                  <button
+                    type="button"
+                    className="plan-editor-toggle"
+                    onClick={() => toggle(planKey(plan, index))}
+                    aria-expanded={expanded.has(planKey(plan, index))}
+                  >
+                    <strong>{plan.name || `Plano ${index + 1}`}</strong>
+                    {!expanded.has(planKey(plan, index)) && (
+                      <span className="plan-editor-mini">
+                        {plan.official_price ? `R$ ${brl(parseFloat(plan.official_price) || 0)}` : ''}
+                        {plan.max_members ? ` · até ${plan.max_members} usuário(s)` : ''}
+                        {plan.quality ? ` · ${plan.quality}` : ''}
+                      </span>
+                    )}
+                    <ChevronDown size={16} className="plan-chevron" />
+                  </button>
                   <div className="plan-editor-actions">
                     <button
                       type="button"
@@ -121,6 +172,7 @@ export default function PlatformPlansEditor({
                   </div>
                 </div>
 
+                {expanded.has(planKey(plan, index)) && (<>
                 <div className="plan-editor-grid">
                   <div className="gc-field">
                     <label>Nome do plano *</label>
@@ -268,6 +320,7 @@ export default function PlatformPlansEditor({
                     <span>O valor mínimo (R$ {brl(min)}) está acima do máximo (R$ {brl(max)}).</span>
                   </div>
                 )}
+                </>)}
               </div>
             );
           })}
