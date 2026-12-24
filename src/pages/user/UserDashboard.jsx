@@ -8,7 +8,6 @@ import { supabase } from '../../lib/supabase';
 import { saveAvatar } from '../../lib/uploadAvatar';
 import ServicesCarousel from '../../components/ServicesCarousel';
 import SubscriptionsCarousel from '../../components/SubscriptionsCarousel';
-import ActiveGroupsCard from '../../components/ActiveGroupsCard';
 import MyGroupsSummary from '../../components/MyGroupsSummary';
 import QuickShortcuts from '../../components/QuickShortcuts';
 import RecommendedServices from '../../components/RecommendedServices';
@@ -20,6 +19,8 @@ import CreateGroupCta from '../../components/CreateGroupCta';
 import WhatsAppIcon from '../../components/WhatsAppIcon';
 import DashboardHero from '../../components/DashboardHero';
 import { featuredGroups } from '../../lib/featuredGroups';
+import ServiceLogo from '../../components/ServiceLogo';
+import { credentialMode } from '../../lib/credentialMode';
 import TopSellingServices from '../../components/TopSellingServices';
 import RecentSubscribers from '../../components/RecentSubscribers';
 import StorefrontRows from '../../components/StorefrontRows';
@@ -420,7 +421,7 @@ function UserDashboard() {
     supabase
       .from('payments')
       .select(`
-        id, amount, official_price, paid_amount, status, payment_type,
+        id, amount, official_price, paid_amount, status, payment_type, method,
         created_at, paid_at, group:groups(service_id)
       `)
       .eq('user_id', profile.id)
@@ -669,6 +670,30 @@ function UserDashboard() {
           assinatura não precisa de boas-vindas, e no celular esse card
           comia a primeira dobra da tela — a mesma dobra onde mora o aviso de
           cobrança em aberto. */}
+      {/* BUSCA — lupa roxa/degradê, leva ao catálogo já filtrado. */}
+      <form
+        className="home-search"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          navigate(`/dashboard/catalog${search.trim() ? `?busca=${encodeURIComponent(search.trim())}` : ''}`);
+        }}
+      >
+        <span className="home-search-icon" aria-hidden="true"><Search size={20} strokeWidth={2.4} /></span>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar Netflix, Spotify, ChatGPT..."
+          aria-label="Buscar serviço"
+        />
+        {search && (
+          <button type="button" className="home-search-clear" onClick={() => setSearch('')} aria-label="Limpar busca">
+            <X size={16} />
+          </button>
+        )}
+      </form>
+
       {!temAssinaturas && (
         <DashboardHero
           firstName={primeiroNome}
@@ -678,16 +703,8 @@ function UserDashboard() {
         />
       )}
 
-      {/* GRUPO ATIVO — o cartão que resume a assinatura de quem já é cliente:
-          serviço, valor, renovação e o caminho para as credenciais. */}
-      {hasActiveServices && (
-        <ActiveGroupsCard
-          items={activeServicesAll}
-          onOpen={abrirCredenciais}
-          onRenew={irParaRenovacao}
-        />
-      )}
-
+      {/* Assinaturas numa seção só (MyGroupsSummary, logo abaixo dos
+          atalhos): antes o grupo ativo aparecia duplicado aqui e lá. */}
       {/* ATALHOS — as quatro ações do dia a dia, com nome escrito. */}
       <QuickShortcuts />
 
@@ -707,7 +724,7 @@ function UserDashboard() {
           aria-label="Entrar no Grupo VIP da DividePass no WhatsApp"
         >
           <WhatsAppIcon size={18} />
-          <span>Entre no Grupo VIP 💜</span>
+          <span>Entre no Grupo VIP</span>
         </a>
       </div>
 
@@ -748,7 +765,33 @@ function UserDashboard() {
               Ver todos <ArrowRight size={14} />
             </Link>
           </div>
-          <ServicesCarousel services={streamingServices} groups={featuredGroups(groups)} basePath="/dashboard/catalog/" />
+          <div className="home-featured-grid">
+            {featuredGroups(groups).slice(0, 4).map((group) => {
+              const service = streamingServices.find((s) => s.id === group.service_id);
+              const individual = credentialMode(group) === 'individual';
+              const ativos = (group.members || []).filter((m) => m.status === 'active' || m.status === 'pending').length;
+              const vagas = !individual && group.max_size ? Math.max(0, group.max_size - ativos) : null;
+              return (
+                <Link key={group.id} to={`/dashboard/catalog/${service?.slug || group.service_id}`} className="home-featured-card">
+                  <ServiceLogo service={service} className="home-featured-logo" />
+                  <span className="home-featured-info">
+                    <strong>{service?.full_name || service?.name || group.name}</strong>
+                    <small>
+                      {individual
+                        ? 'Via Parceiro · até 48h úteis'
+                        : vagas != null
+                          ? `${ativos}/${group.max_size} vagas${vagas === 1 ? ' · só 1 vaga' : vagas > 1 ? ` · ${vagas} vagas livres` : ''}`
+                          : 'Grupo compartilhado'}
+                    </small>
+                    <small className="home-featured-note">Compra definitiva, sem garantia/reembolso</small>
+                  </span>
+                  <span className="home-featured-price">
+                    {fmtBRL(group.price_per_slot)}<small>/mês</small>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         </section>
       )}
 
@@ -760,6 +803,20 @@ function UserDashboard() {
       {/* Daqui para baixo é o resto da home: vitrine, ranking, oportunidades,
           enquetes e prompts de perfil. Fica recolhido para a primeira dobra
           mostrar só o essencial. */}
+      {paidPayments.length > 0 && (
+        <Link to="/dashboard/billing" className="home-last-invoice">
+          <span>
+            <strong>Última fatura</strong>
+            <small>
+              {paidPayments[0].method ? `${String(paidPayments[0].method).toUpperCase()} · ` : ''}
+              paga em {new Date(paidPayments[0].paid_at || paidPayments[0].created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+              {' · '}{fmtBRL(paidPayments[0].paid_amount || paidPayments[0].amount)}
+            </small>
+          </span>
+          <span className="home-last-invoice-badge">paga</span>
+        </Link>
+      )}
+
       <button
         type="button"
         className={`home-more-toggle ${showMore ? 'open' : ''}`}
@@ -819,7 +876,7 @@ function UserDashboard() {
       <section className="available-groups-section">
         <div className="section-title-row">
           <div>
-            <h2>🔥 Grupos disponíveis para assinar!</h2>
+            <h2>Grupos disponíveis para assinar</h2>
             <p className="section-subtitle">Serviços que já possuem grupos formados</p>
           </div>
         </div>

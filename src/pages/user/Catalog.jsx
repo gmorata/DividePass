@@ -58,7 +58,7 @@ function Catalog() {
   const { streamingServices, getAvailableServices, isSubscribedToService, groups } = useAppDataContext();
   const { isWatching, toggleWatch, refreshWatchlist } = useEngagement();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('busca') || '');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('categoria') || 'all');
   const [sortBy, setSortBy] = useState('popular');

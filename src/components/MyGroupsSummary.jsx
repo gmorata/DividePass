@@ -12,6 +12,7 @@ import {
   subscriptionAccessState,
 } from '../lib/subscriptionAccess';
 import { fmtBRL } from '../lib/dashboardInsights';
+import ServiceLogo from './ServiceLogo';
 import './MyGroupsSummary.css';
 
 const TABS = [
@@ -119,20 +120,11 @@ export default function MyGroupsSummary({
 
             return (
               <li key={item.id} className={`mgs-row ${overdue ? 'is-overdue' : cardStatus === 'expiring' ? 'is-expiring' : ''}`}>
-                <span
-                  className="mgs-logo"
-                  style={{ backgroundColor: service?.color || 'var(--primary)' }}
-                >
-                  {service?.icon_url ? (
-                    <img src={service.icon_url} alt="" />
-                  ) : (
-                    <span>{service?.icon || (service?.name || '?').charAt(0).toUpperCase()}</span>
-                  )}
-                </span>
+<ServiceLogo service={service} className="mgs-logo" />
 
                 <div className="mgs-info">
                   <strong>{service?.full_name || service?.name || group?.name || 'Assinatura'}</strong>
-                  <span className="mgs-group">{group?.name || 'Grupo'}</span>
+                  <span className="mgs-group">{group?.name || 'Grupo'}{item.renewal_due_at || item.next_charge_at || item.expires_at ? ` · renova ${new Date(item.renewal_due_at || item.next_charge_at || item.expires_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''}</span>
                 </div>
 
                 <div className="mgs-right">

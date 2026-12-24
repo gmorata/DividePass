@@ -21,7 +21,11 @@ import {
   X,
   ArrowRight,
   MapPin,
-  Info
+  Info,
+  Play,
+  Heart,
+  ChevronDown,
+  HelpCircle
 } from 'lucide-react';
 import { useAppDataContext } from '../../contexts/AppDataContext';
 import { useAuth } from '../../hooks/useAuth';
@@ -40,6 +44,7 @@ import { formatDateBR } from '../../lib/dateFormat';
 import { countRules } from '../../lib/groupRuleTypes';
 import { credentialMode, CREDENTIAL_MODE_INFO, resolveGroupContent, videoEmbed } from '../../lib/credentialMode';
 import AccessDelivery from '../../components/AccessDelivery';
+import DownloadsList from '../../components/DownloadsList';
 import { deliveryRedirectUrl } from '../../lib/deliveryLink';
 import GroupChat from '../../components/GroupChat';
 import GroupRules from '../../components/GroupRules';
@@ -91,6 +96,7 @@ function ServiceCredentials() {
   const [showCredentials, setShowCredentials] = useState(false);
   /* Aba da seção de regras/observações (só existe depois do acesso). */
   const [abaInfo, setAbaInfo] = useState('regras');
+  const [faqAberta, setFaqAberta] = useState(null);
   const [showChat, setShowChat] = useState(false);
   // O dono pode desligar o chat do grupo. A coluna `chat_enabled` ainda pode
   // nao existir no banco (migration) — nesse caso o chat continua liberado.
@@ -599,10 +605,12 @@ function ServiceCredentials() {
     <div key={serviceId} className="fade-in credentials-page">
 
       <div className="page-header dp-cred-head">
-        <h1>Credenciais {service.name}</h1>
+        <h1>Seu acesso está aqui <Heart size={26} className="dp-cred-heart" aria-hidden="true" /></h1>
         <div className="dp-cred-sub">
           <span>
-            Grupo {group.name}
+            {service.name} • {CREDENTIAL_MODE_INFO[mode].label}
+            {renewalDate ? ` • ativo até ${formatDateBR(renewalDate)}` : ''}
+            {' • '}Grupo {group.name}
             {vaga ? ` • Vaga ${String(vaga).padStart(2, '0')}` : ''}
           </span>
           <span className={`dp-cred-status is-${renewalState}`}>
@@ -723,16 +731,39 @@ function ServiceCredentials() {
             )
           )}
 
-          <div className="cred-section" style={{ marginBottom: '1rem' }}>
+          {/* Vídeo tutorial em destaque no topo (por plataforma/grupo). */}
+          <section className="dp-cred-video-card" aria-label="Vídeo tutorial">
+            {!embed && (
+              <div className="dp-cred-video-hero">
+                <span className="dp-cred-video-play"><Play size={30} fill="currentColor" /></span>
+                <strong>Veja como entrar (1 min)</strong>
+                <small>vídeo da plataforma/grupo</small>
+              </div>
+            )}
+            {embed && (
+              <div className="dp-cred-video-head">
+                <span className="dp-cred-video-icon"><Play size={18} /></span>
+                <div>
+                  <h3>Veja como entrar (1 min)</h3>
+                  <p>Assista e tire suas dúvidas em menos de 1 minuto.</p>
+                </div>
+              </div>
+            )}
+            {embed?.type === 'iframe' ? (
+              <div className="dp-cred-video-frame">
+                <iframe src={embed.src} title="Tutorial em vídeo" loading="lazy" allowFullScreen />
+              </div>
+            ) : embed?.type === 'video' ? (
+              <video className="dp-cred-video-frame" src={embed.src} controls playsInline preload="metadata" />
+            ) : (
+              <p className="dp-cred-video-soon">Tutorial em vídeo em breve — enquanto isso, veja as dúvidas rápidas aqui embaixo.</p>
+            )}
+          </section>
+
+          <div className="cred-section dp-cred-mode-card">
             <h3>{CREDENTIAL_MODE_INFO[mode].label}</h3>
             <p>{CREDENTIAL_MODE_INFO[mode].whatYouGet}</p>
             {content.howItWorks && <p>{content.howItWorks}</p>}
-            {embed?.type === 'iframe' && (
-              <div style={{ position: 'relative', aspectRatio: '16/9', borderRadius: 12, overflow: 'hidden' }}>
-                <iframe src={embed.src} title="Tutorial em vídeo" loading="lazy" allowFullScreen
-                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />
-              </div>
-            )}
             {mode === 'individual' && (
               <AccessDelivery
                 produto={service.full_name || service.name}
@@ -815,13 +846,13 @@ function ServiceCredentials() {
                           <div className="cred-field">
                             <label>Senha do Perfil</label>
                             <div className="cred-field-box">
-                              <code>{showPasswords['profile'] ? myProfile.profile_password : '•'.repeat(8)}</code>
+                              <code className="dp-cred-code">{showPasswords['profile'] ? myProfile.profile_password : '•'.repeat(10)}</code>
                               <div className="cred-actions">
-                                <button className="cred-action-btn" onClick={() => togglePassword('profile')} title={showPasswords['profile'] ? 'Ocultar' : 'Mostrar'}>
-                                  {showPasswords['profile'] ? <EyeOff size={16} /> : <Eye size={16} />}
+                                <button type="button" className="dp-cred-mini-btn" onClick={() => togglePassword('profile')}>
+                                  {showPasswords['profile'] ? <><EyeOff size={14} /> Ocultar</> : <><Eye size={14} /> Mostrar</>}
                                 </button>
-                                <button className="cred-action-btn" onClick={() => handleCopy(myProfile.profile_password, 'profile')} title="Copiar">
-                                  {copiedField === 'profile' ? <Check size={16} /> : <Copy size={16} />}
+                                <button type="button" className="dp-cred-mini-btn" onClick={() => handleCopy(myProfile.profile_password, 'profile')}>
+                                  {copiedField === 'profile' ? <><Check size={14} /> Copiado</> : <><Copy size={14} /> Copiar</>}
                                 </button>
                               </div>
                             </div>
@@ -896,6 +927,24 @@ function ServiceCredentials() {
 
           {!showChat && (
             <>
+              {mode === 'shared' && (
+                <DownloadsList downloads={content.downloads} legacyUrl={group.download_url} title="Baixar aplicativo" />
+              )}
+            {content.faq?.length > 0 && (
+              <div className="dp-cred-faq dp-cred-faq-big">
+                <h3><HelpCircle size={16} /> Dúvidas rápidas</h3>
+                {content.faq.slice(0, 5).map((item, i) => (
+                  <div key={i} className={`dp-cred-faq-item ${faqAberta === i ? 'open' : ''}`}>
+                    <button type="button" onClick={() => setFaqAberta(faqAberta === i ? null : i)} aria-expanded={faqAberta === i}>
+                      <span>{item.q}</span>
+                      <ChevronDown size={16} />
+                    </button>
+                    {faqAberta === i && <p>{item.a}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+
               <div className="credential-meta-grid">
                 <div className="credential-meta-item">
                   <Calendar size={18} />
@@ -1147,7 +1196,7 @@ function renderCredentialFields(cred, key, showPasswords, togglePassword, copied
       <>
         {linha(
           'Código',
-          <code>{isVisible ? (codigo || '—') : '•'.repeat(Math.max(8, codigo.length || 8))}</code>,
+          <code>{isVisible ? (codigo || '—') : '•'.repeat(10)}</code>,
           <>
             <button type="button" className="dp-cred-mini-btn" onClick={() => togglePassword(key)}>
               {isVisible
@@ -1213,7 +1262,7 @@ function renderCredentialFields(cred, key, showPasswords, togglePassword, copied
   return (
     <>
       {linha(
-        'E-mail',
+        'E-mail de acesso',
         <code>{cred.login_email || '—'}</code>,
         cred.login_email ? (
           <button
@@ -1230,7 +1279,7 @@ function renderCredentialFields(cred, key, showPasswords, togglePassword, copied
         <code>
           {isVisible
             ? (cred.login_password || '')
-            : '•'.repeat(Math.max(8, cred.login_password?.length || 8))}
+            : '•'.repeat(10)}
         </code>,
         cred.login_password ? (
           <>

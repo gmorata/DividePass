@@ -26,19 +26,19 @@ const ATALHOS = [
     label: 'Meus grupos',
     to: '/dashboard/my-groups',
     Icon: Users,
-    cor: '#087EF6',
+    cor: '#733AEF',
   },
   {
     label: 'Criar grupo',
     to: '/dashboard/my-groups/create',
     Icon: PlusCircle,
-    cor: '#10B981',
+    cor: '#733AEF',
   },
   {
     label: 'Credenciais',
     to: '/dashboard/credentials',
     Icon: KeyRound,
-    cor: '#FA6F0B',
+    cor: '#733AEF',
   },
 ];
 
