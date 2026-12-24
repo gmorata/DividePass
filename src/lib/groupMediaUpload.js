@@ -35,8 +35,10 @@ function extOf(name) {
   return String(name || '').split('.').pop().toLowerCase();
 }
 
-/* Navegador nem sempre informa o tipo de .rar/.7z etc. — sem Content-Type
- * o Storage pode recusar pelo MIME. Mapeia pela extensão já validada. */
+/* Content-Type SEMPRE pela extensão já validada, ignorando file.type:
+ * no Windows o Chrome informa tipos fora da lista do bucket para .rar
+ * (ex.: application/x-compressed, application/rar) e o Storage recusa
+ * com invalid_mime_type mesmo com o bucket liberado (v1.0.123). */
 const MIME_BY_EXT = {
   zip: 'application/zip',
   rar: 'application/vnd.rar',
@@ -109,7 +111,7 @@ export async function uploadGroupMedia(kind, file, { scopeId, onProgress } = {})
     xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     if (apikey) xhr.setRequestHeader('apikey', apikey);
     xhr.setRequestHeader('x-upsert', 'false');
-    xhr.setRequestHeader('Content-Type', file.type || MIME_BY_EXT[extOf(file.name)] || 'application/octet-stream');
+    xhr.setRequestHeader('Content-Type', MIME_BY_EXT[extOf(file.name)] || file.type || 'application/octet-stream');
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) {
         onProgress(Math.round((e.loaded / e.total) * 100));
