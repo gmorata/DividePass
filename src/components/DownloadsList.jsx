@@ -31,7 +31,8 @@ export default function DownloadsList({ downloads, legacyUrl, title = 'Baixe o a
     try {
       await downloadManifestFile(url, setProgress);
     } catch (e) {
-      setError(e.message || 'Falha no download. Tente de novo.');
+      console.error('[download]', e);
+      setError('Não consegui baixar agora. Confere sua conexão e toca de novo — se continuar, chama o suporte que a gente resolve. 💜');
     } finally {
       setBusy(null);
     }
@@ -45,14 +46,16 @@ export default function DownloadsList({ downloads, legacyUrl, title = 'Baixe o a
           const Icon = OS_ICONS[d.os] || FileDown;
           const inner = (
             <>
-              <Icon size={17} aria-hidden="true" />
+              <span className="dl-btn-icon"><Icon size={20} aria-hidden="true" /></span>
               <span className="dl-btn-text">
                 <strong>{d.label}</strong>
                 <small>{busy === i ? `Baixando… ${progress}%` : osLabel(d.os)}</small>
               </span>
-              {busy === i
-                ? <Loader2 size={15} className="spin" aria-hidden="true" />
-                : <Download size={15} aria-hidden="true" />}
+              <span className="dl-btn-arrow">
+                {busy === i
+                  ? <Loader2 size={17} className="spin" aria-hidden="true" />
+                  : <Download size={17} aria-hidden="true" />}
+              </span>
             </>
           );
           return isManifestUrl(d.url) ? (

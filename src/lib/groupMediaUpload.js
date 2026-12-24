@@ -205,7 +205,9 @@ export async function uploadGroupMedia(kind, file, { scopeId, onProgress } = {})
 
 /** Baixa um download fatiado e remonta o arquivo original no navegador. */
 export async function downloadManifestFile(url, onProgress) {
-  const res = await fetch(url);
+  let res;
+  try { res = await fetch(url); }
+  catch { throw new Error('Não consegui baixar agora. Confere sua conexão e tenta de novo.'); }
   if (!res.ok) throw new Error('Não foi possível preparar o download. Tente de novo.');
   const manifest = await res.json();
   if (!manifest?.dividepassManifest || !Array.isArray(manifest.parts) || !manifest.parts.length) {
@@ -215,7 +217,9 @@ export async function downloadManifestFile(url, onProgress) {
   let got = 0;
   for (const partUrl of manifest.parts) {
     // eslint-disable-next-line no-await-in-loop
-    const partRes = await fetch(partUrl);
+    let partRes;
+    try { partRes = await fetch(partUrl); }
+    catch { throw new Error('Não consegui baixar agora. Confere sua conexão e tenta de novo.'); }
     if (!partRes.ok) throw new Error('Falha ao baixar uma parte do arquivo. Tente de novo.');
     // eslint-disable-next-line no-await-in-loop
     const blob = await partRes.blob();

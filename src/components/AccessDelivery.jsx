@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Check, Download, PlayCircle, KeyRound, Globe, Clock } from 'lucide-react';
+import { Copy, Check, Download, PlayCircle, KeyRound, Globe, Clock, PackageCheck, RefreshCw, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import DownloadsList from './DownloadsList';
 import { normalizeDownloads } from '../lib/downloads';
@@ -65,16 +65,42 @@ export default function AccessDelivery({
 
   if (pending || (!keyValue && !deliveryUrl)) {
     return (
-      <div className="ad-card ad-pending">
-        <span className="ad-eyebrow">Seu produto</span>
-        <h3>Seu acesso está sendo preparado</h3>
-        <p><Clock size={15} /> Pagamento confirmado, obrigado! 💜 Sua credencial foi solicitada sob demanda — a entrega Via Parceiro leva até <strong>48 horas úteis</strong> (não é imediata) e você é avisado quando estiver pronta. Ela aparecerá aqui, só para você.</p>
+      <div className="ad-wrap">
+        <section className="ad-card ad-pending">
+          <span className="ad-eyebrow"><PackageCheck size={14} /> Seu produto</span>
+          <h3>Seu acesso está sendo preparado</h3>
+          <p className="ad-text">
+            Pagamento confirmado, obrigado! 💜 Sua credencial foi solicitada sob demanda
+            e aparecerá aqui, só para você, assim que estiver pronta.
+          </p>
+        </section>
+
+        <section className="ad-card ad-deadline">
+          <span className="ad-eyebrow"><Clock size={14} /> Prazo de entrega</span>
+          <p className="ad-deadline-big">Até <strong>48 horas úteis</strong></p>
+          <p className="ad-text">
+            A entrega Via Parceiro não é imediata: fins de semana e feriados não contam
+            no prazo. Você é avisado quando estiver pronta — não precisa abrir ticket
+            antes desse prazo.
+          </p>
+        </section>
+
         {downloadItems.length > 0 && (
-          <>
-            <p className="ad-sub">Enquanto isso, já pode baixar o aplicativo para o seu aparelho:</p>
-            <DownloadsList downloads={downloadItems} />
-          </>
+          <section className="ad-card">
+            <span className="ad-eyebrow"><Download size={14} /> Baixar aplicativo</span>
+            <p className="ad-text">Enquanto isso, já pode baixar o aplicativo para o seu aparelho:</p>
+            <DownloadsList downloads={downloadItems} title={null} />
+          </section>
         )}
+
+        <section className="ad-card ad-rules">
+          <span className="ad-eyebrow"><ShieldCheck size={14} /> Regras</span>
+          <p className="ad-text">
+            Compra definitiva, sem reembolso e sem garantia de funcionamento ou
+            continuidade. Nosso compromisso é suporte e diálogo: qualquer dúvida,
+            chama a gente. 💜
+          </p>
+        </section>
       </div>
     );
   }
@@ -96,9 +122,6 @@ export default function AccessDelivery({
           {deliveryUrl && (
             <a className="ad-btn ad-btn-primary" href={deliveryUrl} target="_blank" rel="noreferrer"><Globe size={15} /> Abrir meu acesso</a>
           )}
-          {downloadItems.length === 0 && (
-            <button type="button" className="ad-btn" disabled title="Download em preparação"><Download size={15} /> Baixar aplicativo (em breve)</button>
-          )}
           {videoUrl
             ? <a className="ad-btn" href={videoUrl} target="_blank" rel="noreferrer"><PlayCircle size={15} /> Ver o vídeo</a>
             : <button type="button" className="ad-btn" disabled><PlayCircle size={15} /> Ver o vídeo (em breve)</button>}
@@ -106,11 +129,34 @@ export default function AccessDelivery({
         {/\.(mp4|webm)(\?|$)/i.test(videoUrl || '') && (
           <video className="ad-video" src={videoUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 12, background: '#000', margin: '0.5rem 0' }} />
         )}
-        <DownloadsList downloads={downloadItems} />
+      </div>
+
+      {downloadItems.length > 0 && (
+        <section className="ad-card">
+          <span className="ad-eyebrow"><Download size={14} /> Baixar aplicativo</span>
+          <DownloadsList downloads={downloadItems} title={null} />
+        </section>
+      )}
+
+      <section className="ad-card">
+        <span className="ad-eyebrow"><RefreshCw size={14} /> Ativação e renovação</span>
         <ol className="ad-steps">
           {passos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}
         </ol>
-      </div>
+        <p className="ad-text ad-renew-note">
+          Na renovação, é só manter a assinatura ativa: seu acesso continua aqui,
+          sem precisar pedir de novo.
+        </p>
+      </section>
+
+      <section className="ad-card ad-rules">
+        <span className="ad-eyebrow"><ShieldCheck size={14} /> Regras</span>
+        <p className="ad-text">
+          Credencial pessoal, não compartilhe. Compra definitiva, sem reembolso e
+          sem garantia de funcionamento ou continuidade — nosso compromisso é
+          suporte e diálogo. 💜
+        </p>
+      </section>
 
       <div className="ad-card ad-delivered">
         <span className="ad-eyebrow">Seu item entregue</span>
