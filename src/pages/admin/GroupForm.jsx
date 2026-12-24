@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, Save, Plus, Trash2, CheckCircle, X, Info, UserPlus,
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import NotificationComposerCard from '../../components/NotificationComposerCard';
+import AdminToast, { scrollAdminToTop } from '../../components/AdminToast';
 import { simulatePrice, brl } from '../../lib/platformFee';
 import { hasAdsColumnAvailable, isMissingHasAdsColumn } from '../../lib/groupHasAds';
 import { visibilityColumnAvailable, isMissingVisibilityColumn } from '../../lib/groupVisibility';
@@ -80,20 +81,6 @@ const WIZARD_COPY = {
   },
 };
 
-function Toast({ message, onClose }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, 3500);
-    return () => clearTimeout(t);
-  }, [onClose]);
-
-  return (
-    <div className="toast-success">
-      <CheckCircle size={18} />
-      <span>{message}</span>
-      <button onClick={onClose}><X size={14} /></button>
-    </div>
-  );
-}
 
 /**
  * Limpa o termo da busca de usuário antes de montar o filtro do PostgREST.
@@ -524,6 +511,7 @@ function GroupForm() {
     const id = card.getAttribute('data-section');
     if (!id) return;
     setOpenSections(prev => (prev[id] ? prev : { ...prev, [id]: true }));
+    setToast({ type: 'error', message: 'Confira o campo obrigatório destacado antes de salvar.' });
   };
 
   const handleChange = (e) => {
@@ -1162,6 +1150,8 @@ function GroupForm() {
       if (msg) {
         setWizardError(msg);
         setError(msg);
+        setToast({ type: 'error', message: msg });
+        scrollAdminToTop();
         setSaving(false);
         return;
       }
@@ -1242,10 +1232,11 @@ function GroupForm() {
       let groupIdResult = groupId;
 
       if (isEditing) {
-        let { error: updateError } = await supabase
+        let { data: updatedRows, error: updateError } = await supabase
           .from('groups')
           .update(groupPayload)
-          .eq('id', groupId);
+          .eq('id', groupId)
+          .select('id');
         if (updateError) {
           // o banco ainda nao tem alguma das colunas novas: refaz sem o campo
           const retry = stripMissingGroupColumns(groupPayload, updateError);
@@ -1257,11 +1248,15 @@ function GroupForm() {
               if (field === 'chat_enabled') setHasChatColumn(false);
               if (field === 'owner_contact') setHasOwnerContactColumn(false);
             });
-            const again = await supabase.from('groups').update(retry.payload).eq('id', groupId);
+            const again = await supabase.from('groups').update(retry.payload).eq('id', groupId).select('id');
             updateError = again.error;
+            updatedRows = again.data;
           }
         }
         if (updateError) throw updateError;
+        if (!updatedRows || updatedRows.length === 0) {
+          throw new Error('Nada foi salvo: o banco não alterou nenhuma linha. Confira sua sessão de admin e tente de novo.');
+        }
       } else {
         let { data: newGroup, error: insertError } = await supabase
           .from('groups')
@@ -1436,9 +1431,13 @@ function GroupForm() {
             ? 'Grupo atualizado com sucesso!'
             : 'Grupo criado com sucesso!'
       );
-      setTimeout(() => navigate('/admin/groups'), 1200);
+      scrollAdminToTop();
+      if (!isEditing) setTimeout(() => navigate('/admin/groups'), 1600);
     } catch (err) {
-      setError(err.message);
+      const msg = err.message || 'Não foi possível salvar o grupo.';
+      setError(msg);
+      setToast({ type: 'error', message: `Não salvou: ${msg}` });
+      scrollAdminToTop();
     } finally {
       setSaving(false);
     }
@@ -1711,7 +1710,7 @@ function GroupForm() {
 
   return (
     <div className="fade-in group-form-page">
-      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
 
       <button onClick={() => navigate('/admin/groups')} className="back-btn">
         <ArrowLeft size={18} />
@@ -3314,7 +3313,7 @@ function GroupForm() {
           </button>
           <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
-            {isEditing ? 'Salvar Alterações' : 'Criar Grupo'}
+            {saving ? 'Salvando…' : isEditing ? 'Salvar Alterações' : 'Criar Grupo'}
           </button>
         </div>
       </form>

@@ -873,8 +873,8 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.85rem 1.2rem;
-  background: #10B981;
-  color: rgba(16,185,129,0.12);
+  background: #059669;
+  color: #fff;
   border-radius: 0.75rem;
   font-size: 0.9rem;
   font-weight: 500;
@@ -886,7 +886,7 @@
 .toast-success button {
   background: none;
   border: none;
-  color: rgba(16,185,129,0.12);
+  color: #fff;
   cursor: pointer;
   padding: 0;
   display: flex;

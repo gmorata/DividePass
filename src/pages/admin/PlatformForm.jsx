@@ -8,6 +8,7 @@ import PlatformPlansEditor from '../../components/group-creation/PlatformPlansEd
 import DownloadsEditor from '../../components/DownloadsEditor';
 import { normalizeDownloads, cleanDownloads } from '../../lib/downloads';
 import { faqToText, textToFaq } from '../../lib/credentialMode';
+import AdminToast, { scrollAdminToTop } from '../../components/AdminToast';
 import './Platforms.css';
 
 /* A tabela `service_plans` nasce com RLS ligado e sem policy: sem a migration,
@@ -92,6 +93,7 @@ function PlatformForm() {
   const [saving, setSaving] = useState(false);
   const [savingPlans, setSavingPlans] = useState(false);
   const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
   const [warning, setWarning] = useState('');
   const [plansError, setPlansError] = useState('');
   const [plansOk, setPlansOk] = useState('');
@@ -246,7 +248,11 @@ function PlatformForm() {
   /* ────────────────────────────────────────────────── SALVAR A PLATAFORMA */
   const handleSubmit = async (e) => {
     e?.preventDefault?.();
-    if (!platform?.id) return;
+    if (!platform?.id) {
+      setToast({ type: 'error', message: 'Não salvou: a plataforma não foi carregada. Recarregue a página e tente de novo.' });
+      scrollAdminToTop();
+      return;
+    }
     setSaving(true);
     setError('');
 
@@ -297,11 +303,17 @@ function PlatformForm() {
       };
 
       let updateError = null;
-      const { error: err } = await supabase
+      const { data: updatedRows, error: err } = await supabase
         .from('streaming_services')
         .update(payload)
-        .eq('id', platform.id);
+        .eq('id', platform.id)
+        .select('id');
       updateError = err;
+      /* Update sem erro mas com 0 linhas = RLS/sessão barrou em silêncio.
+         Sem esta conferência o admin achava que salvou e nada mudava. */
+      if (!updateError && (!updatedRows || updatedRows.length === 0)) {
+        throw new Error('Nada foi salvo: o banco não alterou nenhuma linha. Confira sua sessão de admin e tente de novo.');
+      }
 
       /* A coluna `requires_email_code` entra por migration. Se o banco ainda
          nao a conhece, o update inteiro falha — e o admin perderia TODAS as
@@ -322,8 +334,10 @@ function PlatformForm() {
         const retry = await supabase
           .from('streaming_services')
           .update(rest)
-          .eq('id', platform.id);
+          .eq('id', platform.id)
+          .select('id');
         if (retry.error) throw retry.error;
+        if (!retry.data?.length) throw new Error('Nada foi salvo: o banco não alterou nenhuma linha.');
         setWarning(
           'A opção "confirmação por e-mail" não foi salva: a coluna requires_email_code ainda não existe no banco. Aplique database/EXECUTAR-2026-11-07-plataforma-codigo-email.sql.',
         );
@@ -335,8 +349,10 @@ function PlatformForm() {
         const retry = await supabase
           .from('streaming_services')
           .update(rest)
-          .eq('id', platform.id);
+          .eq('id', platform.id)
+          .select('id');
         if (retry.error) throw retry.error;
+        if (!retry.data?.length) throw new Error('Nada foi salvo: o banco não alterou nenhuma linha.');
         setWarning('Os downloads por plataforma não foram salvos: a coluna downloads ainda não existe no banco.');
         setPlatform(prev => ({ ...prev, ...rest }));
       } else if (updateError) {
@@ -349,9 +365,16 @@ function PlatformForm() {
 
       // A plataforma existia (inclusive o rascunho): a URL agora é a de edição
       // e mostra o slug.
-      navigate(`/admin/platforms/${slug || platform.id}/edit`);
+      setToast({ type: 'success', message: isEditing ? 'Plataforma salva com sucesso! ✓' : 'Plataforma criada com sucesso! ✓' });
+      scrollAdminToTop();
+      if (slug && platformKey !== slug) {
+        navigate(`/admin/platforms/${slug}/edit`);
+      }
     } catch (err) {
-      setError(err.message);
+      const msg = err.message || 'Não foi possível salvar a plataforma.';
+      setError(msg);
+      setToast({ type: 'error', message: `Não salvou: ${msg}` });
+      scrollAdminToTop();
     } finally {
       setSaving(false);
     }
@@ -392,12 +415,15 @@ function PlatformForm() {
       const result = await saveServicePlans(platform.id, plans, originalPlanIds);
       if (!result.ok) {
         setPlansError(`Não foi possível salvar os planos: ${result.error}. ${PLAN_HINT}`);
+        setToast({ type: 'error', message: `Não salvou os planos: ${result.error}` });
+        scrollAdminToTop();
         return;
       }
 
       // Recarrega para trazer o id do banco de cada plano — sem isso o
       // próximo save tentaria inserir de novo.
       await loadPlans(platform.id);
+      setToast({ type: 'success', message: result.saved > 0 ? 'Planos salvos com sucesso! ✓' : 'Nenhum plano para salvar.' });
       setPlansOk(
         result.saved > 0
           ? `${result.saved} plano(s) salvo(s).`
@@ -443,6 +469,7 @@ function PlatformForm() {
 
   return (
     <div className="fade-in platform-form-page">
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
       <button onClick={() => navigate('/admin/platforms')} className="back-btn-platform">
         <ArrowLeft size={18} />
         Voltar
@@ -480,7 +507,7 @@ function PlatformForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="platform-form-wrap">
+      <form onSubmit={handleSubmit} onInvalid={() => setToast({ type: 'error', message: 'Confira o campo obrigatório destacado antes de salvar.' })} className="platform-form-wrap">
         <div className="platform-form-card">
           <section className="pf-section">
             <h2>Dados da Plataforma</h2>
@@ -706,7 +733,7 @@ function PlatformForm() {
             </button>
             <button type="submit" className="btn btn-primary" disabled={saving}>
               {saving ? <Loader2 size={16} className="spin" /> : <Check size={16} />}
-              {isEditing ? 'Salvar Alterações' : 'Criar Plataforma'}
+              {saving ? 'Salvando…' : isEditing ? 'Salvar Alterações' : 'Criar Plataforma'}
             </button>
           </div>
         </section>
