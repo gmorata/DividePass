@@ -74,7 +74,7 @@
   border-color: rgba(0, 0, 0, 0.08);
 }
 
-/* Via Parceiro (revenda Pulse Coding): acesso privado, vem de parceiro. */
+/* Via Parceiro: acesso individual, vem de parceiro (nunca nomear o fornecedor). */
 .group-tag-parceiro {
   color: #6D28D9;
   background: rgba(139, 92, 246, 0.14);

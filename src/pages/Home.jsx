@@ -495,7 +495,7 @@ export default function Home() {
       const hasVisibility = await visibilityColumnAvailable();
       let query = supabase
         .from('groups')
-        .select('id, service_id, status, members:group_members(status), max_size')
+        .select('id, service_id, status, members:group_members(status), max_size, price_per_slot, credential_mode')
         .in('status', ['open', 'forming']);
       if (hasVisibility) query = query.eq('visibility', 'public');
       const { data } = await query;
@@ -859,6 +859,20 @@ export default function Home() {
                       {service.featured && <div className="home-badge-star">⭐</div>}
                     </div>
                     <span className="home-service-name">{service.name}</span>
+                    {(() => {
+                      const gs = groups.filter(g => g.service_id === service.id);
+                      if (!gs.length) return <span className="home-service-offer home-service-offer-wait">Lista de espera</span>;
+                      const precos = gs.map(g => Number(g.price_per_slot)).filter(p => p > 0);
+                      const vagas = gs.filter(g => g.credential_mode !== 'individual' && g.max_size)
+                        .reduce((acc, g) => acc + Math.max(0, g.max_size - (g.members || []).filter(m => m.status === 'active').length), 0);
+                      const parceiro = gs.some(g => g.credential_mode === 'individual');
+                      return (
+                        <span className="home-service-offer">
+                          {precos.length ? `a partir de ${fmtBRL(Math.min(...precos))}` : 'Ver grupos'}
+                          {vagas > 0 ? ` · ${vagas} ${vagas === 1 ? 'vaga' : 'vagas'}` : parceiro ? ' · Via Parceiro' : ''}
+                        </span>
+                      );
+                    })()}
                   </Link>
                 ))
               )}
