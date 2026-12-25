@@ -16,6 +16,7 @@ import CatalogBannerSlider from '../../components/CatalogBannerSlider';
 import TopicCards from '../../components/TopicCards';
 import { useEngagement } from '../../hooks/useEngagement';
 import { groupPriceSuffix } from '../../lib/subscriptionCycles';
+import { buildGroupShare, shareGroupLink } from '../../lib/shareGroup';
 import { fetchRecentSubscribers } from '../../lib/dashboardInsights';
 import { CATEGORIAS as CATEGORIAS_CATALOG } from '../../lib/categorias';
 import logoImg from '../../assets/logo.png';
@@ -66,6 +67,7 @@ function Catalog() {
   const [interestMsg, setInterestMsg] = useState('');
   const [interestSent, setInterestSent] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [copiedGroupId, setCopiedGroupId] = useState(null);
   const [extraGroups, setExtraGroups] = useState([]);
   // Últimas assinaturas desta plataforma — alimenta o slide de prova social e a
   // lista da lateral. Busca UMA vez e entrega para os dois lugares.
@@ -526,6 +528,24 @@ function Catalog() {
                         {activeMembers} de {maxSize} membros
                       </span>
                       <span className="gc-ref">#{group.slug || group.id.slice(0, 6).toUpperCase()}</span>
+                      <button
+                        type="button"
+                        className="gc-share-btn"
+                        aria-label={`Compartilhar grupo ${group.name}`}
+                        title="Compartilhar grupo"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          const spots = maxSize == null ? Infinity : Math.max(0, maxSize - activeMembers);
+                          const result = await shareGroupLink(buildGroupShare({ group, service: selectedService, spots, siteUrl }));
+                          if (result === 'copied') {
+                            setCopiedGroupId(group.id);
+                            setTimeout(() => setCopiedGroupId(null), 2500);
+                          }
+                        }}
+                      >
+                        {copiedGroupId === group.id ? <Check size={15} /> : <Share2 size={15} />}
+                        {copiedGroupId === group.id ? 'Link copiado' : 'Compartilhar'}
+                      </button>
                     </div>
                     <GroupTags group={group} size="sm" hideEsgotado className="gc-tags" />
                     {credentialMode(group) === 'individual' && (

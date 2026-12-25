@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Loader2, Shield, Users, ChevronDown, ChevronUp, Star, AlertCircle, CheckCircle2, Clock, CreditCard, Share2, Check, PackageX, PlayCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
@@ -11,13 +11,19 @@ import { groupPeriodLabel, groupPriceSuffix } from '../../lib/subscriptionCycles
 import { grupoEsgotado, grupoDesativado, grupoIndisponivel, statusGrupoLabel } from '../../lib/groupEstado';
 import { resolveGroupContent, videoEmbed, COMPRA_DEFINITIVA } from '../../lib/credentialMode';
 import DownloadsList from '../../components/DownloadsList';
+import { buildGroupShare, shareGroupLink } from '../../lib/shareGroup';
 import './GroupDetail.css';
 
 
 function GroupDetail() {
   const { groupSlug } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const location = useLocation();
+  const { user, loading: authLoading } = useAuth();
+  // Link compartilhado (/grupo/:slug) abre para visitante: logo, preço e
+  // vagas públicos para decidir; login só no checkout. Logado, a mesma
+  // tela continua completa (membro ativo vê o próprio grupo fechado).
+  const isPublicRoute = location.pathname.startsWith('/grupo/');
   const [group, setGroup] = useState(null);
   const [service, setService] = useState(null);
   const [members, setMembers] = useState([]);
@@ -25,6 +31,7 @@ function GroupDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [shareCopied, setShareCopied] = useState(false);
+  const [shareToast, setShareToast] = useState(false);
   // Mobile: sem textão — seções longas nascem colapsadas ("Ver mais
   // detalhes"); desktop mantém tudo aberto. Primeira tela mobile fica
   // nítida: preço, selos, resumo curto e CTA fixo.
@@ -34,19 +41,32 @@ function GroupDetail() {
   });
 
   useEffect(() => {
+    if (authLoading) return;
     const load = async () => {
+      // Visitante (link compartilhado): só colunas públicas liberadas para
+      // anon — nada de membros, dono, e-mail ou credencial. O modo Via
+      // Parceiro é inferido da tag pública; vídeo/FAQ do grupo continuam
+      // só para logado até liberarem essas colunas para anon.
+      const PUBLIC_QUERY = `
+        id, service_id, name, slug, description, rules, price_per_slot,
+        max_size, has_slot_limit, status, verified, approval_status, tags,
+        billing_cycle, custom_cycle_days, custom_cycle_label,
+        custom_cycle_months, cover_url,
+        service:service_id (id, name, full_name, slug, icon, icon_url, color, description, official_price, category, status)
+      `;
       const QUERY = `
         *,
         service:service_id (*),
         members:group_members (*, user:user_id (id, name, avatar_url, created_at)),
-        owner:owner_id (id, name, avatar_url, created_at, email, role)
+        owner:owner_id (id, name, avatar_url, created_at, role)
       `;
+      const query = user ? QUERY : PUBLIC_QUERY;
 
       let data;
 
       const { data: bySlug } = await supabase
         .from('groups')
-        .select(QUERY)
+        .select(query)
         .eq('slug', groupSlug)
         .maybeSingle();
 
@@ -55,7 +75,7 @@ function GroupDetail() {
       } else {
         const { data: byId } = await supabase
           .from('groups')
-          .select(QUERY)
+          .select(query)
           .eq('id', groupSlug)
           .maybeSingle();
         data = byId;
@@ -67,18 +87,27 @@ function GroupDetail() {
         return;
       }
 
+      if (!user) {
+        // Vagas públicas: visitante conta membros por status, sem user_id.
+        const { data: memberRows } = await supabase
+          .from('group_members')
+          .select('id, status')
+          .eq('group_id', data.id);
+        data = { ...data, members: memberRows || [] };
+      }
+
       setGroup(data);
       setService(data.service);
       setMembers(data.members?.filter(m => m.status === 'active') || []);
-      setOwner(data.owner);
+      setOwner(data.owner || null);
       setLoading(false);
     };
 
     load();
-  }, [groupSlug]);
+  }, [groupSlug, user, authLoading]);
 
   useEffect(() => {
-    if (owner || !group) return;
+    if (owner || !group || !user) return;
     const fetchAdmin = async () => {
       const { data } = await supabase
         .from('users')
@@ -88,7 +117,7 @@ function GroupDetail() {
       if (data) setOwner(data);
     };
     fetchAdmin();
-  }, [group, owner]);
+  }, [group, owner, user]);
 
   const toggleSection = (key) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
@@ -124,9 +153,11 @@ function GroupDetail() {
         </button>
         <div className="empty-state">
           <AlertCircle size={48} style={{ color: 'var(--text-soft)', margin: '0 auto 1rem' }} />
-          <p>{error}</p>
-          <Link to="/dashboard/catalog" className="btn btn-primary" style={{ marginTop: '1rem' }}>
-            Ver Catálogo
+          <p>{isPublicRoute && !user
+            ? 'Este grupo está esgotado ou não está mais disponível.'
+            : error}</p>
+          <Link to={user ? '/dashboard/catalog' : '/'} className="btn btn-primary" style={{ marginTop: '1rem' }}>
+            {user ? 'Ver Catálogo' : 'Ver a DividePass'}
           </Link>
         </div>
       </div>
@@ -151,32 +182,16 @@ function GroupDetail() {
         created_by: user.id,
       });
     }
-    navigate(`/dashboard/checkout/${group?.slug || group?.id}`);
+    navigate(user ? `/dashboard/checkout/${group?.slug || group?.id}` : `/checkout/${group?.slug || group?.id}`);
   };
 
   const handleShareGroup = async () => {
-    const link = `${siteUrl}/dashboard/groups/${group?.slug || group?.id}`;
-
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: group?.name || service?.name || 'DividePass',
-          text: `Veja este grupo da DividePass: ${group?.name || service?.name || 'Grupo'}`,
-          url: link,
-        });
-      } else {
-        await navigator.clipboard.writeText(link);
-        setShareCopied(true);
-        setTimeout(() => setShareCopied(false), 2000);
-      }
-    } catch {
-      try {
-        await navigator.clipboard.writeText(link);
-        setShareCopied(true);
-        setTimeout(() => setShareCopied(false), 2000);
-      } catch (err) {
-        console.error('Erro ao compartilhar grupo:', err);
-      }
+    const payload = buildGroupShare({ group, service, spots, siteUrl });
+    const result = await shareGroupLink(payload);
+    if (result === 'copied') {
+      setShareCopied(true);
+      setShareToast(true);
+      setTimeout(() => { setShareCopied(false); setShareToast(false); }, 2500);
     }
   };
 
@@ -250,6 +265,11 @@ function GroupDetail() {
         <div className="gd-header-price">
           <span className="gd-price-value">R$ {price.toFixed(2).replace('.', ',')}</span>
           <span className="gd-price-cycle">{groupPriceSuffix(group)}</span>
+          <button type="button" className="gd-share-pill" onClick={handleShareGroup}
+            aria-label="Compartilhar este grupo">
+            {shareCopied ? <Check size={16} /> : <Share2 size={16} />}
+            {shareCopied ? 'Link copiado' : 'Compartilhar'}
+          </button>
         </div>
       </div>
 
@@ -257,8 +277,8 @@ function GroupDetail() {
       <div className="gd-mobile-summary">
         <p><strong>{content.info.headline}.</strong> {content.delivery}</p>
         {content.mode === 'individual'
-          ? <p className="gd-mobile-summary-note">⏳ Entrega em até 48h úteis, não é imediato. Após solicitar sua credencial: sem reembolso e sem garantia.</p>
-          : <p className="gd-mobile-summary-note">Compra definitiva: sem reembolso e sem garantia. Nosso compromisso é suporte e diálogo. 💜</p>}
+          ? <p className="gd-mobile-summary-note">Entrega em até 48h úteis, não é imediato. Após solicitar sua credencial: sem reembolso e sem garantia.</p>
+          : <p className="gd-mobile-summary-note">Compra definitiva: sem reembolso e sem garantia. Nosso compromisso é suporte e diálogo.</p>}
         <span className="gd-scroll-hint">Role para ver detalhes <ChevronDown size={14} /></span>
       </div>
 
@@ -375,7 +395,8 @@ function GroupDetail() {
         )}
       </div>
 
-      {/* Members Section */}
+      {/* Members Section — só logado; visitante não vê quem faz parte */}
+      {user && (
       <div className="gd-section">
         <button className="gd-section-header" onClick={() => toggleSection('members')} aria-expanded={openSections.members}>
           <h2>Quem faz parte</h2>
@@ -428,6 +449,8 @@ function GroupDetail() {
         )}
       </div>
 
+      )}
+
       {/* FAQ Section */}
       <div className="gd-section">
         <button className="gd-section-header" onClick={() => toggleSection('faq')} aria-expanded={openSections.faq}>
@@ -463,8 +486,8 @@ function GroupDetail() {
             {shareCopied ? 'Link copiado' : 'Compartilhar grupo'}
           </button>
           {content.mode === 'individual'
-            ? <p className="gd-buy-note">⏳ Não é imediato: entrega em até 48h úteis. Após solicitar sua credencial, compra definitiva — sem reembolso/estorno e sem garantia.</p>
-            : <p className="gd-buy-note">Compra definitiva — sem reembolso/estorno e sem garantia. Nosso compromisso é suporte e diálogo. 💜</p>}
+            ? <p className="gd-buy-note">Não é imediato: entrega em até 48h úteis. Após solicitar sua credencial, compra definitiva — sem reembolso/estorno e sem garantia.</p>
+            : <p className="gd-buy-note">Compra definitiva — sem reembolso/estorno e sem garantia. Nosso compromisso é suporte e diálogo.</p>}
           <p className="gd-buy-secure"><Shield size={14} /> Pagamento no Pix ou cartão, entrega pelo painel DividePass.</p>
         </div>
       </aside>
@@ -475,8 +498,18 @@ function GroupDetail() {
           <strong>R$ {price.toFixed(2).replace('.', ',')}</strong>
           <span>{groupPriceSuffix(group)}</span>
         </div>
+        <button type="button" className="gd-mobile-share" onClick={handleShareGroup}
+          aria-label="Compartilhar este grupo">
+          {shareCopied ? <Check size={20} /> : <Share2 size={20} />}
+        </button>
         {ctaButton}
       </div>
+
+      {shareToast && (
+        <div className="gd-share-toast" role="status">
+          <Check size={16} /> Link copiado
+        </div>
+      )}
     </div>
   );
 }

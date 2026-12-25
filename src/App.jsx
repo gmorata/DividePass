@@ -124,6 +124,9 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/payment/return" element={<PaymentReturn />} />
             <Route path="/checkout/:groupSlug" element={<Checkout />} />
+            {/* Link compartilhado do grupo: visitante vê logo, preço e
+                vagas e decide; login só no checkout. */}
+            <Route path="/grupo/:groupSlug" element={<GroupDetail />} />
             {/* Checkout V2 — o de TESTE da integração Woovi. O /checkout acima
                 continua exatamente como está (é o que está em produção). */}
             <Route path="/v2/checkout/:groupSlug" element={<Checkout variante="v2" />} />

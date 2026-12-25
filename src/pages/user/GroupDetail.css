@@ -753,3 +753,47 @@
 .gd-video-hero{margin-top:.75rem}
 .gd-hero-video-cta{display:inline-flex;align-items:center;gap:.35rem;margin-top:.75rem;padding:.55rem .9rem;border-radius:999px;border:1px solid rgba(167,139,250,.6);background:rgba(124,58,237,.25);color:var(--text-main);font-weight:700;font-size:.88rem;cursor:pointer}
 @media(max-width:850px){.gd-hero-video{padding:.75rem;margin:.7rem 0}.gd-hero-video-head span{font-size:.82rem}}
+
+/* ===== Compartilhar grupo (24/12/2026) =====
+   Antes o botão só existia no card lateral, que some no mobile.
+   Agora: pílula no topo (mobile+desktop), ícone no CTA fixo mobile
+   e toast "Link copiado". Roxo/degradê DividePass, zero emoji. */
+.gd-share-pill {
+  display: inline-flex; align-items: center; gap: .4rem;
+  margin-top: .55rem; padding: .5rem .9rem; min-height: 40px;
+  border-radius: 999px; cursor: pointer;
+  font-size: .85rem; font-weight: 700; color: #ede9fe;
+  background: linear-gradient(135deg, rgba(124,58,237,.28), rgba(249,115,22,.18));
+  border: 1px solid rgba(167,139,250,.65);
+  transition: transform .15s ease, border-color .15s ease;
+}
+.gd-share-pill svg { color: #c4b5fd; flex: 0 0 auto; }
+.gd-share-pill:hover { border-color: #a78bfa; }
+.gd-share-pill:active { transform: scale(.97); }
+.gd-share-pill:focus-visible, .gd-mobile-share:focus-visible {
+  outline: 2px solid #a78bfa; outline-offset: 2px;
+}
+.gd-mobile-share {
+  flex: 0 0 auto; width: 48px; height: 48px; border-radius: .85rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; color: #c4b5fd;
+  background: linear-gradient(135deg, rgba(124,58,237,.28), rgba(249,115,22,.18));
+  border: 1px solid rgba(167,139,250,.65);
+}
+.gd-mobile-share:active { transform: scale(.96); }
+.gd-share-toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(150px + env(safe-area-inset-bottom)); z-index: 80;
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .65rem 1.1rem; border-radius: 999px;
+  font-size: .88rem; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #f97316);
+  box-shadow: 0 16px 36px -14px rgba(124,58,237,.8);
+}
+@media (min-width: 1024px) {
+  .gd-share-toast { bottom: 2rem; }
+}
+@media (max-width: 768px) {
+  .gd-header-price { flex-wrap: wrap; }
+  .gd-share-pill { margin-top: 0; margin-left: auto; }
+}
