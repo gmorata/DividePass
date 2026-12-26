@@ -85,6 +85,7 @@ import EmailManagement from './pages/admin/EmailManagement';
 // Acesso individual: catálogo importado + pedidos
 import PulseCatalog from './pages/admin/PulseCatalog';
 import PulseOrderDetail from './pages/admin/PulseOrderDetail';
+import DeliverCredentials from './pages/admin/DeliverCredentials';
 
 // Pesquisa (public)
 import Pesquisa from './pages/user/Pesquisa';
@@ -226,6 +227,9 @@ function App() {
                 (nunca drawer), para o operador saber onde está. */}
             <Route path="pulse" element={<PulseCatalog />} />
             <Route path="pulse/pedidos/:id" element={<PulseOrderDetail />} />
+            {/* Entrega Via Parceiro é PÁGINA inteira com URL própria
+                (nunca pop-up): fila do operador → cadastrar credencial. */}
+            <Route path="entregas/:subscriptionId" element={<DeliverCredentials />} />
             </Route>
 
             {/* Platform SEO pages - any single-segment path matches here */}

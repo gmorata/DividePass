@@ -172,6 +172,29 @@
 
 .check-link:hover { color: var(--primary); border-color: var(--primary); }
 
+.check-awaiting-note { color: var(--warning, #f59e0b); }
+
+/* Entregar credenciais: ação principal do item Via Parceiro aguardando —
+ * degradê DividePass, bem visível ao lado do Conferido. */
+.check-deliver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0.5rem 0.85rem;
+  background: linear-gradient(135deg, #7c3aed, #db2777 70%, #f97316);
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+}
+.check-deliver:hover { filter: brightness(1.08); }
+
 .check-ok {
   display: inline-flex;
   align-items: center;
@@ -230,7 +253,15 @@
 
   .check-row-meta { white-space: normal; }
 
-  .check-row-actions { flex-wrap: nowrap; align-items: center; gap: 0.3rem; }
+  .check-row-actions { flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+  /* Entregar credenciais ocupa a linha inteira no celular: é a ação que
+   * destrava o cliente Via Parceiro que já pagou. */
+  .check-deliver {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 46px;
+    font-size: 0.85rem;
+  }
   /* Conferido compacto, ao lado de Assinatura na mesma linha. */
   .check-ok {
     flex: 0 0 auto;

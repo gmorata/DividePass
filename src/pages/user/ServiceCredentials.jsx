@@ -771,6 +771,8 @@ function ServiceCredentials() {
                 keyValue={minhaIndividual?.credential_type === 'link' ? null : minhaIndividual?.credential_value}
                 deliveryUrl={minhaIndividual?.credential_type === 'link' ? deliveryRedirectUrl('membro', minhaIndividual?.id) : null}
                 gatewayUrl={minhaIndividual?.gateway_url}
+                endpoints={minhaIndividual?.endpoints}
+                credentialLevels={minhaIndividual?.credential_levels}
                 baseUrl={minhaIndividual?.base_url}
                 videoUrl={minhaIndividual?.video_url || content.videoUrl}
                 downloadUrl={minhaIndividual?.download_url || group.download_url}

@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   CheckCircle2,
   Clock3,
+  KeyRound,
   RefreshCw,
   Undo2,
 } from 'lucide-react';
@@ -88,10 +89,12 @@ function deliveryStatus(payment, ctx) {
   if (mode === 'individual') {
     const cred = ctx.memberCreds.get(key);
     if (cred?.status === 'delivered' || ctx.deliveries.has(key)) {
-      return { tone: 'success', label: 'Credencial entregue' };
+      const when = cred?.delivered_at ? ` em ${formatDateTime(cred.delivered_at)}` : '';
+      const who = cred?.delivered_by_name ? ` por ${cred.delivered_by_name}` : '';
+      return { tone: 'success', state: 'delivered', label: `Entregue${when}${who}` };
     }
-    if (cred?.status === 'revoked') return { tone: 'error', label: 'Credencial revogada' };
-    return { tone: 'warning', label: 'Aguardando entrega (até 48h úteis)' };
+    if (cred?.status === 'revoked') return { tone: 'error', state: 'revoked', label: 'Credencial revogada' };
+    return { tone: 'warning', state: 'awaiting', label: 'Aguardando entrega (até 48h úteis)' };
   }
   const member = ctx.members.get(key);
   if (member?.status === 'active') return { tone: 'success', label: 'Membro ativo — acesso liberado' };
@@ -99,7 +102,7 @@ function deliveryStatus(payment, ctx) {
   return { tone: 'error', label: 'Sem vínculo no grupo — conferir' };
 }
 
-export default function OperatorCheckQueue({ onPendingChange }) {
+export default function OperatorCheckQueue({ onPendingChange, onAwaitingChange }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -120,10 +123,21 @@ export default function OperatorCheckQueue({ onPendingChange }) {
 
       const groupIds = [...new Set(payments.map((p) => p.group_id).filter(Boolean))];
       if (groupIds.length) {
-        const [credsRes, deliveriesRes, membersRes] = await Promise.all([
-          supabase.from('member_credentials')
+        const loadCreds = async () => {
+          // delivered_by só existe se a migration da entrega foi aplicada.
+          let res = await supabase.from('member_credentials')
+            .select('group_id, user_id, status, delivered_at, deliverer:delivered_by (name)')
+            .in('group_id', groupIds);
+          if (!res.error) {
+            return (res.data || []).map((c) => ({ ...c, delivered_by_name: c.deliverer?.name || null }));
+          }
+          res = await supabase.from('member_credentials')
             .select('group_id, user_id, status, delivered_at')
-            .in('group_id', groupIds),
+            .in('group_id', groupIds);
+          return res.data || [];
+        };
+        const [creds, deliveriesRes, membersRes] = await Promise.all([
+          loadCreds(),
           // Só existência da entrega — nunca campos de credencial.
           supabase.from('pulse_entregas')
             .select('id, group_id, user_id, created_at')
@@ -133,7 +147,7 @@ export default function OperatorCheckQueue({ onPendingChange }) {
             .in('group_id', groupIds),
         ]);
         setCtx({
-          memberCreds: new Map((credsRes.data || []).map((c) => [`${c.group_id}:${c.user_id}`, c])),
+          memberCreds: new Map(creds.map((c) => [`${c.group_id}:${c.user_id}`, c])),
           deliveries: new Set((deliveriesRes.data || []).map((d) => `${d.group_id}:${d.user_id}`)),
           members: new Map((membersRes.data || []).map((m) => [`${m.group_id}:${m.user_id}`, m])),
         });
@@ -148,10 +162,24 @@ export default function OperatorCheckQueue({ onPendingChange }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const pendingRows = useMemo(() => rows.filter((p) => !p.operator_checked_at), [rows]);
+  // Quem aguarda entrega Via Parceiro sobe para o topo da fila: é o que
+  // trava o cliente que já pagou (prazo de 48h úteis correndo).
+  const pendingRows = useMemo(() => rows
+    .filter((p) => !p.operator_checked_at)
+    .sort((a, b) => {
+      const awaiting = (p) => (deliveryStatus(p, ctx).state === 'awaiting' ? 0 : 1);
+      return awaiting(a) - awaiting(b);
+    }), [rows, ctx]);
+  // Todas as entregas pendentes (mesmo já conferidas): quem pagou Via
+  // Parceiro e ainda não tem credencial não pode sumir do alerta.
+  const awaitingCount = useMemo(
+    () => rows.filter((p) => deliveryStatus(p, ctx).state === 'awaiting').length,
+    [rows, ctx],
+  );
   const checkedRows = useMemo(() => rows.filter((p) => p.operator_checked_at), [rows]);
 
   useEffect(() => { onPendingChange?.(loading ? null : pendingRows.length); }, [loading, pendingRows.length, onPendingChange]);
+  useEffect(() => { onAwaitingChange?.(loading ? null : awaitingCount); }, [loading, awaitingCount, onAwaitingChange]);
 
   const setChecked = async (payment, checked) => {
     if (migrationPending) {
@@ -241,6 +269,26 @@ export default function OperatorCheckQueue({ onPendingChange }) {
               Assinatura
             </button>
           )}
+          {mode === 'individual' && payment.subscription_id && delivery.state !== 'delivered' && (
+            <button
+              type="button"
+              className="check-deliver"
+              onClick={() => navigate(`/admin/entregas/${payment.subscription_id}`)}
+              title="Abrir a página para cadastrar e entregar as credenciais deste cliente"
+            >
+              <KeyRound size={14} aria-hidden /> Entregar credenciais
+            </button>
+          )}
+          {mode === 'individual' && payment.subscription_id && delivery.state === 'delivered' && (
+            <button
+              type="button"
+              className="check-link"
+              onClick={() => navigate(`/admin/entregas/${payment.subscription_id}`)}
+              title="Ver ou corrigir a credencial entregue"
+            >
+              Ver entrega
+            </button>
+          )}
           {checked ? (
             <button
               type="button"
@@ -284,6 +332,11 @@ export default function OperatorCheckQueue({ onPendingChange }) {
       </div>
       <p className="check-queue-hint">
         Cliente pagou e ingressou no grupo: confira grupo, credencial e atividade, depois dê o OK.
+        {awaitingCount > 0 && (
+          <strong className="check-awaiting-note">
+            {' '}{awaitingCount} Via Parceiro aguardando entrega de credenciais.
+          </strong>
+        )}
       </p>
 
       {error && <p className="check-queue-error" role="alert">{error}</p>}

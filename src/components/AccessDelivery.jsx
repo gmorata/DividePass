@@ -38,16 +38,24 @@ function Campo({ rotulo, valor, icone: Icone }) {
 }
 
 export default function AccessDelivery({
-  keyValue, gatewayUrl, baseUrl, videoUrl, downloadUrl, downloads, deliveryUrl,
+  keyValue, gatewayUrl, baseUrl, endpoints, credentialLevels, videoUrl, downloadUrl, downloads, deliveryUrl,
   steps, items, pending, produto,
 }) {
   const downloadItems = normalizeDownloads(downloads, downloadUrl);
+  const epList = (Array.isArray(endpoints) ? endpoints : [])
+    .filter((e) => e?.url);
+  const credList = (Array.isArray(credentialLevels) ? credentialLevels : [])
+    .filter((c) => c?.value || (c?.fields || []).some((f) => f?.value));
   const passos = steps?.length ? steps : PASSOS_TOKEN_PADRAO;
   const textoTudo = [
     produto ? `Produto: ${produto}` : null,
-    keyValue ? `API Key: ${keyValue}` : null,
-    gatewayUrl ? `URL do Gateway: ${gatewayUrl}` : null,
-    baseUrl ? `Base URL: ${baseUrl}` : null,
+    ...(credList.length
+      ? credList.flatMap((c) => (c.fields?.length ? c.fields.filter((f) => f.value).map((f) => `${f.label || 'Campo'}: ${f.value}`) : [`${c.label || 'Credencial'}: ${c.value}`]))
+      : [keyValue ? `API Key: ${keyValue}` : null]),
+    ...(epList.length
+      ? epList.map((e) => `Endpoint ${e.label || ''}: ${e.url}`.trim())
+      : [gatewayUrl ? `URL do Gateway: ${gatewayUrl}` : null,
+         baseUrl ? `Base URL: ${baseUrl}` : null]),
     deliveryUrl ? `Link de acesso: ${deliveryUrl}` : null,
     '', 'Como usar:', ...passos.map((p, i) => `${i + 1}. ${p}`),
   ].filter((l) => l !== null).join('\n');
@@ -115,9 +123,17 @@ export default function AccessDelivery({
           <button type="button" className="ad-btn-primary" onClick={copiarTudo}><Copy size={15} /> Copiar tudo</button>
           <button type="button" className="ad-btn" onClick={baixarTxt}><Download size={15} /> Baixar .txt</button>
         </div>
-        <Campo rotulo="Sua key" valor={keyValue} icone={KeyRound} />
+        {credList.length
+          ? credList.flatMap((c, i) => (c.fields?.length
+              ? c.fields.filter((f) => f.value).map((f, j) => (
+                  <Campo key={`${i}-${j}`} rotulo={f.label || 'Campo'} valor={f.value} icone={KeyRound} />))
+              : [<Campo key={i} rotulo={c.label || 'Sua credencial'} valor={c.value} icone={KeyRound} />]))
+          : <Campo rotulo="Sua key" valor={keyValue} icone={KeyRound} />}
         <Campo rotulo="Link de acesso" valor={deliveryUrl} icone={Globe} />
-        <Campo rotulo="URL do gateway" valor={gatewayUrl} icone={Globe} />
+        {epList.length
+          ? epList.map((e, i) => (
+              <Campo key={i} rotulo={`Endpoint ${e.label || i + 1}`} valor={e.url} icone={Globe} />))
+          : <Campo rotulo="URL do gateway" valor={gatewayUrl} icone={Globe} />}
         <div className="ad-actions">
           {deliveryUrl && (
             <a className="ad-btn ad-btn-primary" href={deliveryUrl} target="_blank" rel="noreferrer"><Globe size={15} /> Abrir meu acesso</a>

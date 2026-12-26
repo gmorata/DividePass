@@ -57,13 +57,13 @@ export default function MediaUploadField({
       <div className="muf-row">
         <button
           type="button"
-          className="btn btn-outline btn-sm"
+          className="btn btn-outline btn-sm muf-select"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
         >
           {uploading
-            ? <><Loader2 size={15} className="spin" /> Enviando… {progress}%</>
-            : <><Upload size={15} /> {value ? 'Trocar arquivo' : 'Subir arquivo'}</>}
+            ? <><Loader2 size={15} className="spin" /> Enviando para a DividePass… {progress}%</>
+            : <><Upload size={15} /> {value ? 'Trocar arquivo' : 'Selecionar arquivo e subir'}</>}
         </button>
         <span className="muf-hint">{lim.hint}</span>
         <input

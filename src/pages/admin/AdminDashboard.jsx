@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CreditCard,
   DollarSign,
+  KeyRound,
   ListChecks,
   RefreshCw,
   Tag,
@@ -692,6 +693,7 @@ function AdminDashboard() {
   const [pendingGroups, setPendingGroups] = useState([]);
   const [approvingGroup, setApprovingGroup] = useState(null);
   const [checkPending, setCheckPending] = useState(null);
+  const [awaitingDelivery, setAwaitingDelivery] = useState(null);
   const [pending, setPending] = useState({
     failedPayments: 0,
     onboardingPending: 0,
@@ -1192,6 +1194,28 @@ function AdminDashboard() {
         </button>
       </header>
 
+      {/* Alerta máximo: cliente Via Parceiro pagou e ainda não consegue
+          acessar — credencial pendente de entrega (prazo 48h úteis). */}
+      {awaitingDelivery > 0 && (
+        <button
+          type="button"
+          className="pending-credentials-alert"
+          onClick={() => document.querySelector('.operator-queue')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        >
+          <KeyRound size={22} aria-hidden />
+          <span className="pending-credentials-text">
+            <strong>Credenciais ainda pendentes — resolva isso quanto antes</strong>
+            <small>
+              {awaitingDelivery} cliente{awaitingDelivery > 1 ? 's' : ''} Via Parceiro
+              {' '}pagou{awaitingDelivery > 1 ? 'ram' : ''} e aguarda{awaitingDelivery > 1 ? 'm' : ''} entrega.
+              Toque para abrir a fila — botão “Entregar credenciais” em cada um.
+            </small>
+          </span>
+          <span className="pending-credentials-count">{awaitingDelivery}</span>
+        </button>
+      )}
+
       {/* A fila vem antes dos números: é a pergunta que o operador abre o
           painel para responder. */}
       <section className="operator-queue" aria-labelledby="queue-title">
@@ -1207,7 +1231,7 @@ function AdminDashboard() {
         </div>
 
         {/* O mais importante: cliente pagou e ingressou — conferir e dar OK. */}
-        <OperatorCheckQueue onPendingChange={setCheckPending} />
+        <OperatorCheckQueue onPendingChange={setCheckPending} onAwaitingChange={setAwaitingDelivery} />
 
         {/* Grupos criados por usuário: o primeiro item da fila, com a
             aprovação na mão. O nome do grupo leva ao gerenciamento dele. */}
