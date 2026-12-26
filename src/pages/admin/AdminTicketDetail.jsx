@@ -14,6 +14,8 @@ function AdminTicketDetail() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [replyText, setReplyText] = useState('');
+  const [aiDraft, setAiDraft] = useState(null);
+  const [generatingDraft, setGeneratingDraft] = useState(false);
   const [sending, setSending] = useState(false);
   const messagesEndRef = useRef(null);
   const { imageFile, imagePreview, handleImageChange, removeImage, uploadImage } = useSupportImageUpload();
@@ -22,9 +24,10 @@ function AdminTicketDetail() {
     let cancelled = false;
 
     const load = async () => {
-      const [ticketRes, messagesRes] = await Promise.all([
+      const [ticketRes, messagesRes, draftRes] = await Promise.all([
         supabase.from('support_tickets').select('*, user:user_id (id, name, email)').eq('id', ticketId).single(),
         supabase.from('support_messages').select('*, user:user_id (name)').eq('ticket_id', ticketId).order('created_at'),
+        supabase.from('support_ticket_ai_drafts').select('draft, status, updated_at').eq('ticket_id', ticketId).maybeSingle(),
       ]);
 
       if (!cancelled) {
@@ -34,6 +37,11 @@ function AdminTicketDetail() {
         }
         setTicket(ticketRes.data);
         setMessages(messagesRes.data || []);
+        // Pré-resposta IA já vem preenchida para revisar; nunca é enviada sozinha.
+        if (draftRes.data?.status === 'ready' && draftRes.data.draft) {
+          setAiDraft(draftRes.data);
+          setReplyText(prev => prev || draftRes.data.draft);
+        }
         setLoading(false);
       }
     };
@@ -81,6 +89,25 @@ function AdminTicketDetail() {
       alert('Erro ao enviar: ' + err.message);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleGenerateDraft = async () => {
+    if (generatingDraft) return;
+    setGeneratingDraft(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-ticket-reply', {
+        body: { ticket_id: ticketId, save_draft: true },
+      });
+      if (error) throw error;
+      if (data?.suggestion) {
+        setAiDraft({ draft: data.suggestion, status: 'ready' });
+        setReplyText(data.suggestion);
+      }
+    } catch (err) {
+      alert('Não foi possível gerar a pré-resposta: ' + err.message);
+    } finally {
+      setGeneratingDraft(false);
     }
   };
 
@@ -246,6 +273,11 @@ function AdminTicketDetail() {
               </button>
             </div>
           )}
+          {aiDraft && (
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
+              Pré-resposta gerada pela IA — revise e edite antes de enviar. Nada foi enviado ainda.
+            </div>
+          )}
           <textarea
             value={replyText}
             onChange={e => setReplyText(e.target.value)}
@@ -259,6 +291,10 @@ function AdminTicketDetail() {
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               <MessageSquare size={14} style={{ verticalAlign: 'middle' }} /> {messages.length}
             </span>
+            <button type="button" className="btn btn-outline" onClick={handleGenerateDraft} disabled={generatingDraft}>
+              {generatingDraft ? <Loader2 size={16} className="spin" /> : <MessageSquare size={16} />}
+              Gerar pré-resposta
+            </button>
             <button type="submit" className="btn btn-primary" disabled={sending || (!replyText.trim() && !imageFile)}>
               {sending ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
               Responder
