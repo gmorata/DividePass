@@ -14,6 +14,7 @@ function Subscriptions() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [cancellingId, setCancellingId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,32 +64,69 @@ function Subscriptions() {
     return matchesSearch && matchesStatus;
   });
 
+  // Assinatura Woovi cancelada aqui mas com a recorrência ainda viva lá:
+  // o botão de cancelar continua disponível para cancelar a cobrança.
+  const wooviChargeStillActive = (sub) =>
+    sub.gateway === 'woovi' &&
+    !['CANCELLED', 'CANCELED', 'REJECTED', 'INACTIVE'].includes(
+      (sub.woovi_recurrence_status || '').toUpperCase()
+    );
+
+  // Cancelamento sempre pelo servidor: a Edge Function cancela a cobrança
+  // automática na Woovi primeiro e só depois marca a assinatura como
+  // cancelada. Se a Woovi falhar, nada muda e o erro aparece aqui.
+  const cancelSubscriptionOnServer = async (sub) => {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) throw new Error('Sessão expirada. Faça login de novo.');
+
+    const response = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-cancel-subscription`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({ subscription_id: sub.id }),
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error || 'Erro ao cancelar a assinatura');
+    }
+    return result;
+  };
+
+  const applyCancelledLocally = (sub, result) => {
+    setSubscriptions(prev =>
+      prev.map(s => s.id === sub.id ? {
+        ...s,
+        status: 'cancelled',
+        billing_status: 'cancelled',
+        woovi_recurrence_status: result.woovi_recurrence_status || s.woovi_recurrence_status,
+        updated_at: new Date().toISOString(),
+      } : s)
+    );
+  };
+
   const handleCancel = async (sub) => {
-    if (!window.confirm(`Cancelar assinatura de ${sub.user?.name} no grupo ${sub.group?.name}?`)) return;
+    const wooviNote = wooviChargeStillActive(sub)
+      ? ' Isso também cancela a cobrança automática na Woovi.'
+      : '';
+    if (!window.confirm(`Cancelar assinatura de ${sub.user?.name} no grupo ${sub.group?.name}?${wooviNote}`)) return;
 
+    setCancellingId(sub.id);
+    setError('');
     try {
-      const now = new Date().toISOString();
-
-      const { error: subError } = await supabase
-        .from('user_subscriptions')
-        .update({ status: 'cancelled', updated_at: now })
-        .eq('id', sub.id);
-
-      if (subError) throw subError;
-
-      const { error: memberError } = await supabase
-        .from('group_members')
-        .update({ status: 'inactive', left_at: now })
-        .eq('group_id', sub.group_id)
-        .eq('user_id', sub.user_id);
-
-      if (memberError) throw memberError;
-
-      setSubscriptions(prev =>
-        prev.map(s => s.id === sub.id ? { ...s, status: 'cancelled', updated_at: now } : s)
-      );
+      const result = await cancelSubscriptionOnServer(sub);
+      applyCancelledLocally(sub, result);
     } catch (err) {
       setError('Erro ao cancelar: ' + err.message);
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -98,6 +136,18 @@ function Subscriptions() {
     setError('');
 
     try {
+      const original = subscriptions.find(s => s.id === editing.id);
+      const cancellingNow =
+        editing.status === 'cancelled' && original && original.status !== 'cancelled';
+
+      // Mudar o status para "Cancelada" na edição segue o mesmo caminho do
+      // botão cancelar: primeiro a Woovi, depois o banco. Se a Woovi
+      // falhar, nada é salvo.
+      let cancelResult = null;
+      if (cancellingNow) {
+        cancelResult = await cancelSubscriptionOnServer(original);
+      }
+
       const payload = {
         amount: Number(editing.amount),
         billing_cycle: editing.billing_cycle,
@@ -106,13 +156,25 @@ function Subscriptions() {
         expires_at: editing.expires_at || null,
         updated_at: new Date().toISOString(),
       };
+      if (cancellingNow) {
+        payload.billing_status = 'cancelled';
+        if (cancelResult.woovi_recurrence_status) {
+          payload.woovi_recurrence_status = cancelResult.woovi_recurrence_status;
+        }
+      }
 
       const { error: subError } = await supabase
         .from('user_subscriptions')
         .update(payload)
         .eq('id', editing.id);
 
-      if (subError) throw subError;
+      if (subError) {
+        throw new Error(
+          cancellingNow
+            ? 'A cobrança já foi cancelada na Woovi, mas falhou ao salvar aqui: ' + subError.message
+            : subError.message
+        );
+      }
 
       setSubscriptions(prev =>
         prev.map(s => s.id === editing.id ? { ...s, ...payload } : s)
@@ -275,9 +337,16 @@ function Subscriptions() {
                       <button className="action-btn" onClick={() => setEditing(sub)} title="Editar">
                         <Edit2 size={16} />
                       </button>
-                      {sub.status === 'active' && (
-                        <button className="action-btn danger" onClick={() => handleCancel(sub)} title="Cancelar">
-                          <XCircle size={16} />
+                      {(sub.status === 'active' || wooviChargeStillActive(sub)) && (
+                        <button
+                          className="action-btn danger"
+                          onClick={() => handleCancel(sub)}
+                          disabled={cancellingId === sub.id}
+                          title={sub.status === 'active' ? 'Cancelar' : 'Cancelar cobrança na Woovi'}
+                        >
+                          {cancellingId === sub.id
+                            ? <Loader2 size={16} className="spin" />
+                            : <XCircle size={16} />}
                         </button>
                       )}
                     </div>
