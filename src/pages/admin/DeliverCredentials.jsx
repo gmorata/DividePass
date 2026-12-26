@@ -76,7 +76,7 @@ function normalizeLevel(c) {
 }
 
 export default function DeliverCredentials() {
-  const { subscriptionId } = useParams();
+  const { subscriptionId, groupId, userId } = useParams();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -100,21 +100,48 @@ export default function DeliverCredentials() {
     setLoading(true);
     setError('');
     try {
-      const { data: subscription, error: subError } = await supabase
-        .from('user_subscriptions')
-        .select(`id, status, created_at, user_id, group_id, service_id,
+      /* Pagamento Via Parceiro pode não ter subscription_id: nesse caso a
+       * fila abre por grupo+cliente e aqui resolvemos a assinatura mais
+       * recente do par (ou montamos a entrega só com grupo+cliente). */
+      const SUB_SELECT = `id, status, created_at, user_id, group_id, service_id,
           user:user_id (id, name, email),
           group:group_id (id, name, credential_mode, tags, video_url, downloads, download_url, how_it_works,
-            service:service_id (id, name, video_url, downloads, how_it_works))`)
-        .eq('id', subscriptionId)
-        .single();
-      if (subError) throw subError;
+            service:service_id (id, name, video_url, downloads, how_it_works))`;
+      let subscription = null;
+      if (subscriptionId) {
+        const { data, error: subError } = await supabase
+          .from('user_subscriptions').select(SUB_SELECT).eq('id', subscriptionId).single();
+        if (subError) throw subError;
+        subscription = data;
+      } else {
+        const { data } = await supabase
+          .from('user_subscriptions').select(SUB_SELECT)
+          .eq('group_id', groupId).eq('user_id', userId)
+          .order('created_at', { ascending: false }).limit(1);
+        subscription = data?.[0] || null;
+        if (!subscription) {
+          const [groupRes, userRes] = await Promise.all([
+            supabase.from('groups')
+              .select(`id, name, credential_mode, tags, video_url, downloads, download_url, how_it_works,
+                service:service_id (id, name, video_url, downloads, how_it_works)`)
+              .eq('id', groupId).single(),
+            supabase.from('users').select('id, name, email').eq('id', userId).single(),
+          ]);
+          if (groupRes.error) throw groupRes.error;
+          subscription = {
+            id: null, status: 'active', created_at: null,
+            user_id: userId, group_id: groupId,
+            user: userRes.data || null, group: groupRes.data,
+          };
+        }
+      }
       setSub(subscription);
 
       const [payRes, credRes] = await Promise.all([
         supabase.from('payments')
           .select('id, amount, method, paid_at, created_at, status')
-          .eq('subscription_id', subscriptionId).eq('status', 'paid')
+          .eq('group_id', subscription.group_id).eq('user_id', subscription.user_id)
+          .eq('status', 'paid')
           .order('created_at', { ascending: false }).limit(1),
         supabase.from('member_credentials').select('*')
           .eq('group_id', subscription.group_id).eq('user_id', subscription.user_id)
@@ -148,7 +175,7 @@ export default function DeliverCredentials() {
     } finally {
       setLoading(false);
     }
-  }, [subscriptionId]);
+  }, [subscriptionId, groupId, userId]);
 
   useEffect(() => { load(); }, [load]);
 

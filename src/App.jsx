@@ -230,6 +230,7 @@ function App() {
             {/* Entrega Via Parceiro é PÁGINA inteira com URL própria
                 (nunca pop-up): fila do operador → cadastrar credencial. */}
             <Route path="entregas/:subscriptionId" element={<DeliverCredentials />} />
+            <Route path="entregas/grupo/:groupId/usuario/:userId" element={<DeliverCredentials />} />
             </Route>
 
             {/* Platform SEO pages - any single-segment path matches here */}

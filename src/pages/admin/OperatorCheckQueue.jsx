@@ -164,8 +164,11 @@ export default function OperatorCheckQueue({ onPendingChange, onAwaitingChange }
 
   // Quem aguarda entrega Via Parceiro sobe para o topo da fila: é o que
   // trava o cliente que já pagou (prazo de 48h úteis correndo).
+  /* Aguardando entrega fica na fila principal mesmo já conferido: conferir
+   * o pagamento não entrega a credencial, e o botão de entregar não pode
+   * sumir para o histórico colapsado. */
   const pendingRows = useMemo(() => rows
-    .filter((p) => !p.operator_checked_at)
+    .filter((p) => !p.operator_checked_at || deliveryStatus(p, ctx).state === 'awaiting')
     .sort((a, b) => {
       const awaiting = (p) => (deliveryStatus(p, ctx).state === 'awaiting' ? 0 : 1);
       return awaiting(a) - awaiting(b);
@@ -176,7 +179,10 @@ export default function OperatorCheckQueue({ onPendingChange, onAwaitingChange }
     () => rows.filter((p) => deliveryStatus(p, ctx).state === 'awaiting').length,
     [rows, ctx],
   );
-  const checkedRows = useMemo(() => rows.filter((p) => p.operator_checked_at), [rows]);
+  const checkedRows = useMemo(
+    () => rows.filter((p) => p.operator_checked_at && deliveryStatus(p, ctx).state !== 'awaiting'),
+    [rows, ctx],
+  );
 
   useEffect(() => { onPendingChange?.(loading ? null : pendingRows.length); }, [loading, pendingRows.length, onPendingChange]);
   useEffect(() => { onAwaitingChange?.(loading ? null : awaitingCount); }, [loading, awaitingCount, onAwaitingChange]);
@@ -269,21 +275,29 @@ export default function OperatorCheckQueue({ onPendingChange, onAwaitingChange }
               Assinatura
             </button>
           )}
-          {mode === 'individual' && payment.subscription_id && delivery.state !== 'delivered' && (
+          {/* Botão de entrega SEM exigir subscription_id no pagamento:
+              pagamento Via Parceiro pode vir sem esse vínculo (print do
+              Gabriel 26/12/2026) e o cliente continua aguardando. Sem
+              assinatura no pagamento, a página resolve por grupo+cliente. */}
+          {mode === 'individual' && delivery.state !== 'delivered' && (
             <button
               type="button"
               className="check-deliver"
-              onClick={() => navigate(`/admin/entregas/${payment.subscription_id}`)}
+              onClick={() => navigate(payment.subscription_id
+                ? `/admin/entregas/${payment.subscription_id}`
+                : `/admin/entregas/grupo/${payment.group_id}/usuario/${payment.user_id}`)}
               title="Abrir a página para cadastrar e entregar as credenciais deste cliente"
             >
               <KeyRound size={14} aria-hidden /> Entregar credenciais
             </button>
           )}
-          {mode === 'individual' && payment.subscription_id && delivery.state === 'delivered' && (
+          {mode === 'individual' && delivery.state === 'delivered' && (
             <button
               type="button"
               className="check-link"
-              onClick={() => navigate(`/admin/entregas/${payment.subscription_id}`)}
+              onClick={() => navigate(payment.subscription_id
+                ? `/admin/entregas/${payment.subscription_id}`
+                : `/admin/entregas/grupo/${payment.group_id}/usuario/${payment.user_id}`)}
               title="Ver ou corrigir a credencial entregue"
             >
               Ver entrega
@@ -355,7 +369,7 @@ export default function OperatorCheckQueue({ onPendingChange, onAwaitingChange }
       ) : (
         <>
           <ul className="check-queue-list">
-            {(showAll ? pendingRows : pendingRows.slice(0, PAGE)).map((p) => renderRow(p, false))}
+            {(showAll ? pendingRows : pendingRows.slice(0, PAGE)).map((p) => renderRow(p, Boolean(p.operator_checked_at)))}
           </ul>
           {pendingRows.length > PAGE && (
             <button type="button" className="queue-show-more" onClick={() => setShowAll((v) => !v)}>
