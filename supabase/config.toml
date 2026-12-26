@@ -87,3 +87,8 @@ entrypoint = "./functions/test-pagarme/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/test-pagarme/*.html" ]
+
+[functions.admin-cancel-subscription]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/admin-cancel-subscription/index.ts"

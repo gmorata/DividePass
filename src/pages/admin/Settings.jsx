@@ -56,6 +56,15 @@ const GATEWAYS = [
     serverKeys: ['pagarme_secret_key', 'pagarme_public_key'],
     publicKeys: [],
   },
+  {
+    id: 'woovi',
+    name: 'Woovi',
+    description: 'PIX Automático (cobrança recorrente). Cancelar no admin cancela a cobrança na Woovi.',
+    icon: <Zap size={24} />,
+    color: '#00b894',
+    serverKeys: ['woovi_app_id'],
+    publicKeys: [],
+  },
 ];
 
 const SMTP_KEYS = [
