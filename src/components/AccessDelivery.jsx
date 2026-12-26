@@ -17,6 +17,26 @@ export const PASSOS_TOKEN_PADRAO = [
   'Ative a conexão e comece a usar.',
 ];
 
+/* Gabriel (26/12/2026): "Baixar .txt" só faz sentido para token/API ou
+ * código muito grande. Usuário normal (e-mail/senha, código curto, link)
+ * já tem botão copiar em cada campo — sem .txt poluindo a tela. */
+export function mostrarBaixarTxt({ keyValue, gatewayUrl, baseUrl, endpoints, credentialLevels } = {}) {
+  const credList = (Array.isArray(credentialLevels) ? credentialLevels : [])
+    .filter((c) => c?.value || (c?.fields || []).some((f) => f?.value));
+  if (credList.length) {
+    return credList.some((c) => {
+      if (c.type === 'api_key' || c.type === 'token') return true;
+      return (c.fields || []).some((f) => f?.value && (
+        f.kind === 'token'
+        || (['code', 'text'].includes(f.kind) && String(f.value).trim().length >= 40)
+      ));
+    });
+  }
+  // Legado sem níveis: gateway/base/endpoint = entrega token/API.
+  if (gatewayUrl || baseUrl || (Array.isArray(endpoints) && endpoints.some((e) => e?.url))) return true;
+  return String(keyValue || '').trim().length >= 40;
+}
+
 function Campo({ rotulo, valor, icone: Icone }) {
   const [ok, setOk] = useState(false);
   if (!valor) return null;
@@ -121,7 +141,9 @@ export default function AccessDelivery({
         <p className="ad-sub">Tudo o que você precisa para usar o produto aparece abaixo. Credencial pessoal — não compartilhe.</p>
         <div className="ad-actions">
           <button type="button" className="ad-btn-primary" onClick={copiarTudo}><Copy size={15} /> Copiar tudo</button>
-          <button type="button" className="ad-btn" onClick={baixarTxt}><Download size={15} /> Baixar .txt</button>
+          {mostrarBaixarTxt({ keyValue, gatewayUrl, baseUrl, endpoints, credentialLevels }) && (
+            <button type="button" className="ad-btn" onClick={baixarTxt}><Download size={15} /> Baixar .txt</button>
+          )}
         </div>
         {credList.length
           ? credList.flatMap((c, i) => (c.fields?.length
