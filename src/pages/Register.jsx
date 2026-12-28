@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Loader2, Check, AlertCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Check, AlertCircle, MessageCircle } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { maskPhone, onlyDigits, isValidPhone } from '../lib/maskPhone';
 import Confetti from '../components/Confetti';
@@ -256,13 +256,15 @@ function Register() {
                 inputMode="numeric"
                 autoFocus
               />
-              {fieldErrors.phone ? (
+              {fieldErrors.phone && (
                 <span className="field-error" id="phone-error">
                   <AlertCircle size={13} /> {fieldErrors.phone}
                 </span>
-              ) : (
-                <span className="form-hint">É por aqui que falamos com você quando precisar.</span>
               )}
+              <span className="form-hint reg-whatsapp-note">
+                <MessageCircle size={13} aria-hidden="true" />
+                A gente pode te chamar aqui para tirar dúvidas e mandar o link do grupo. Responda PARAR para não receber.
+              </span>
             </div>
           )}
 

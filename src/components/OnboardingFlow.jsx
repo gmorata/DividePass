@@ -577,12 +577,19 @@ export default function OnboardingFlow({ onFinished }) {
                 <Confetti fire={celebrar} fall={window.innerHeight} />
               </div>
             )}
-            <div className="ob-icon ob-icon-done"><CheckCircle2 size={28} /></div>
-            <h2 id="ob-title" className="ob-title">Tudo pronto!</h2>
-            <p className="ob-sub">Agora a gente consegue montar as melhores opções para você.</p>
+            <div className="ob-icon ob-icon-done"><CheckCircle2 size={30} /></div>
+            <h2 id="ob-title" className="ob-title">Suas opções já estão separadas</h2>
+            <p className="ob-sub">
+              Com preço e vagas das plataformas que você escolheu.
+            </p>
+            <div className="ob-done-pills" aria-hidden="true">
+              <span>Preço na tela</span>
+              <span>Vagas reais</span>
+              <span>Sem compromisso</span>
+            </div>
             <div className="ob-actions ob-actions-center">
-              <button className="ob-btn-primary" onClick={() => navigate('/dashboard')}>
-                Ir para o meu painel <ArrowRight size={16} />
+              <button className="ob-btn-primary ob-btn-done" onClick={() => navigate('/dashboard')}>
+                Ver opções para mim <ArrowRight size={16} />
               </button>
             </div>
           </main>

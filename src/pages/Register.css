@@ -218,3 +218,34 @@
     min-height: 36px;
   }
 }
+/* Microtexto discreto sob o WhatsApp — sem checkbox/aceite
+   (correção do Gabriel, 27/12/2026). Só avisa e mantém o PARAR. */
+.register-form .reg-whatsapp-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.reg-whatsapp-note svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--primary-light);
+}
+
+[data-theme="light"] .reg-whatsapp-note svg { color: var(--primary-700); }
+
+/* Mobile: menos vazio morto, card respira sem empurrar o botão. */
+@media (max-width: 560px) {
+  .register-container { padding: 1rem; align-items: flex-start; }
+  .register-card { padding: 1.7rem 1.25rem 1.4rem; border-radius: 1.25rem; }
+  .register-logo { margin-bottom: 0.9rem; }
+  .register-logo img { width: 50px; height: 50px; }
+  .register-header { margin-bottom: 1.4rem; }
+  .register-header h2 { font-size: 1.55rem; }
+  .reg-progress { margin-bottom: 1.15rem; }
+  .reg-nav { margin-top: 1.15rem; }
+}
