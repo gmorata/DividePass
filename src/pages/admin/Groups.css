@@ -970,3 +970,59 @@
 .gc-featured-summary svg{color:#f59e0b;flex:0 0 auto;margin-top:2px}
 .gc-featured-order{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;font-weight:600;color:var(--text-muted)}
 .gc-featured-order input{width:58px;padding:.45rem .5rem;border-radius:.5rem;border:1px solid var(--border);background:var(--surface);color:var(--text-main)}
+
+/* ═══ Responsivo Grupos (2026-12-28) ═══
+   Abas em uma linha rolável, busca largura total, card de grupo sem
+   corte, ações ≥44px com contraste nos dois temas. */
+.groups-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.groups-tabs::-webkit-scrollbar{display:none}
+.groups-tab{flex:0 0 auto;min-height:44px;white-space:nowrap;padding:.6rem .8rem}
+.service-search-bar,.groups-search-bar{min-height:48px;color:var(--primary,#7c3aed)}
+.service-search-bar input,.groups-search-bar input{min-width:0;min-height:44px}
+.search-clear{min-width:36px;min-height:36px;justify-content:center}
+.groups-header-actions .btn{min-height:44px;white-space:nowrap}
+.group-btn{min-height:44px;color:var(--text-main);background:var(--surface)}
+.group-btn:hover{color:var(--text-main)}
+.group-btn.delete{color:#f87171}
+.gc-featured-order{min-height:44px}
+.gc-featured-order input{min-height:44px;width:64px}
+.pending-group-details{flex-wrap:wrap;gap:.35rem .9rem}
+.pending-group-info{min-width:0}
+.pending-group-info h3{overflow-wrap:anywhere}
+.approve-btn,.reject-btn{min-height:44px}
+.back-btn-platform{width:44px;height:44px;flex:0 0 auto;color:var(--text-main)}
+.gc-info .gc-name-row h4{overflow-wrap:anywhere}
+.gc-stats-row{gap:.35rem}
+.platform-card{color:var(--text-main)}
+.platform-card-info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (max-width:768px){
+  .groups-tabs{margin:1rem -.75rem;padding:0 .75rem}
+  .admin-header{flex-direction:column;align-items:stretch}
+  .groups-header-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .groups-header-actions .btn{justify-content:center;padding:.6rem .5rem;font-size:.85rem}
+  .platform-grid{grid-template-columns:1fr;gap:.55rem}
+  .platform-grid .platform-card{padding:.75rem .85rem;gap:.7rem;min-height:60px}
+  .platform-card-icon{width:42px;height:42px}
+  .platform-card-info h3{font-size:.92rem;color:var(--text-main)}
+  .platform-card-info span{font-size:.74rem}
+  .groups-grid{grid-template-columns:minmax(0,1fr);gap:.7rem}
+  .group-card{padding:.95rem}
+  .gc-top{gap:.75rem}
+  .gc-photo{width:52px;height:52px}
+  .group-price{flex-direction:row;align-items:baseline;justify-content:space-between;gap:.75rem;margin-bottom:.25rem}
+  .group-card-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+  .group-card-actions .group-btn.feature,.group-card-actions .group-btn.manage,.group-card-actions .group-btn.delete{grid-column:1/-1}
+  .gc-featured-order{grid-column:1/-1;justify-content:space-between;border:1px solid var(--border);border-radius:.5rem;padding:.25rem .25rem .25rem .75rem;background:var(--surface)}
+  .pending-group-card{padding:.95rem}
+  .pending-group-actions{display:grid;grid-template-columns:1fr 1fr}
+  .approve-btn,.reject-btn{justify-content:center}
+  .reject-modal-actions{display:grid;grid-template-columns:1fr 1fr}
+  .cancel-btn,.confirm-reject-btn{min-height:44px;justify-content:center}
+  .gc-featured-summary{padding:.65rem .8rem;font-size:.83rem}
+  .empty-groups{padding:2rem 1rem}
+}
+@media (max-width:380px){
+  .groups-header-actions{grid-template-columns:1fr}
+  .gc-photo{width:44px;height:44px}
+}

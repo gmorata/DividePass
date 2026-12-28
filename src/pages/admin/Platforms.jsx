@@ -102,17 +102,23 @@ function PlatformsTab() {
     <>
       {error && <div className="error-banner">{error}</div>}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '1rem', flexWrap: 'wrap' }}>
+      <div className="pf-toolbar">
         <div className="platforms-search">
+          <Search size={16} aria-hidden="true" />
           <input
             type="text"
             placeholder="Buscar plataforma..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
+          {search && (
+            <button type="button" className="search-clear" aria-label="Limpar busca" onClick={() => setSearch('')}>
+              <X size={14} />
+            </button>
+          )}
         </div>
-        <Link to="/admin/platforms/new" className="btn btn-primary">
-          <Plus size={18} /> Nova Plataforma
+        <Link to="/admin/platforms/new" className="btn btn-primary pf-new-btn">
+          <Plus size={18} /> Nova plataforma
         </Link>
       </div>
 
@@ -488,12 +494,12 @@ function GroupsTab() {
   if (selectedService) {
     return (
       <>
-        <div className="admin-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <button className="back-btn-platform" onClick={() => { setSelectedService(null); setGroupSearch(''); }}>
+        <div className="admin-header pf-service-header">
+          <div className="pf-service-title">
+            <button className="back-btn-platform" aria-label="Voltar" onClick={() => { setSelectedService(null); setGroupSearch(''); }}>
               <ChevronLeft size={18} />
             </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div className="pf-service-name">
               <div className="service-icon-sm" style={{ backgroundColor: selectedServiceData?.color }}>
                 {selectedServiceData?.icon_url ? (
                   <img src={selectedServiceData.icon_url} alt="" />
@@ -501,18 +507,18 @@ function GroupsTab() {
                   selectedServiceData?.icon || selectedServiceData?.name?.[0]
                 )}
               </div>
-              <div>
+              <div className="pf-service-text">
                 <h1>{selectedServiceData?.full_name || selectedServiceData?.name}</h1>
                 <p className="page-subtitle">{serviceGroups.length} {serviceGroups.length === 1 ? 'grupo' : 'grupos'}</p>
               </div>
             </div>
           </div>
           <div className="groups-header-actions">
-            <Link to="/admin/interest" className="btn btn-outline btn-sm">
-              <Heart size={16} /> Lista de Espera
+            <Link to="/admin/interest" className="btn btn-outline pf-head-btn">
+              <Heart size={16} /> Lista de espera
             </Link>
-            <Link to={`/admin/groups/new?service=${selectedService}`} className="btn btn-primary">
-              <Plus size={18} /> Novo Grupo
+            <Link to={`/admin/groups/new?service=${selectedService}`} className="btn btn-primary pf-head-btn">
+              <Plus size={18} /> Novo grupo
             </Link>
           </div>
         </div>
@@ -529,7 +535,7 @@ function GroupsTab() {
             onChange={e => setGroupSearch(e.target.value)}
           />
           {groupSearch && (
-            <button className="search-clear" onClick={() => setGroupSearch('')}>
+            <button type="button" className="search-clear" aria-label="Limpar busca" onClick={() => setGroupSearch('')}>
               <X size={14} />
             </button>
           )}
@@ -605,7 +611,7 @@ function GroupsTab() {
                   {full && (
                     <div className="group-warning" style={{ marginTop: '0.5rem' }}>
                       <AlertCircle size={14} />
-                      Grupo fechado. Não é possível adicionar novos membros.
+                      Grupo cheio.
                     </div>
                   )}
 
@@ -650,14 +656,14 @@ function GroupsTab() {
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '1rem', flexWrap: 'wrap' }}>
-        <p className="page-subtitle" style={{ margin: 0 }}>{groups.length} grupos em {servicesWithGroups.length} plataformas</p>
+      <div className="pf-groups-head">
+        <p className="page-subtitle">{groups.length} grupos · {servicesWithGroups.length} plataformas</p>
         <div className="groups-header-actions">
-          <Link to="/admin/interest" className="btn btn-outline btn-sm">
-            <Heart size={16} /> Lista de Espera
+          <Link to="/admin/interest" className="btn btn-outline pf-head-btn">
+            <Heart size={16} /> Lista de espera
           </Link>
-          <Link to="/admin/groups/new" className="btn btn-primary">
-            <Plus size={18} /> Novo Grupo
+          <Link to="/admin/groups/new" className="btn btn-primary pf-head-btn">
+            <Plus size={18} /> Novo grupo
           </Link>
         </div>
       </div>
@@ -666,12 +672,12 @@ function GroupsTab() {
 
 
       <div className="gc-featured-summary"><Star size={16} /><span>
-        <strong>Destaques do dashboard (manual):</strong>{' '}
+        <strong>Destaques:</strong>{' '}
         {groups.filter(g => g.featured_in_slide).length
           ? groups.filter(g => g.featured_in_slide).slice()
               .sort((a,b)=>(a.featured_order??9999)-(b.featured_order??9999))
               .map(g => `${g.featured_order ? g.featured_order + '. ' : ''}${g.name}`).join(' · ')
-          : 'nenhum grupo marcado — slides genéricos. Abra uma plataforma e use Destacar no grupo.'}
+          : 'nenhum — use Destacar no grupo.'}
       </span></div>
 
       <div className="groups-tabs">
@@ -783,7 +789,7 @@ function GroupsTab() {
             onChange={e => setServiceSearch(e.target.value)}
           />
           {serviceSearch && (
-            <button className="search-clear" onClick={() => setServiceSearch('')}>
+            <button type="button" className="search-clear" aria-label="Limpar busca" onClick={() => setServiceSearch('')}>
               <X size={14} />
             </button>
           )}
@@ -1084,8 +1090,8 @@ function FinancialTab() {
         {revenueByGroup.length === 0 ? (
           <div className="fin-empty">Nenhum pagamento registrado.</div>
         ) : (
-          <div className="admin-card table-responsive">
-            <table className="groups-list-table">
+          <div className="admin-card table-responsive ad-cards">
+            <table className="groups-list-table ad-card-table">
               <thead>
                 <tr>
                   <th>Grupo</th>
@@ -1098,7 +1104,7 @@ function FinancialTab() {
               <tbody>
                 {revenueByGroup.map((g, i) => (
                   <tr key={i}>
-                    <td>
+                    <td className="ad-lead" data-label="Grupo">
                       <div className="group-name-cell">
                         <div className="group-thumb-placeholder" style={{ background: g.color }}>
                           {g.name?.[0]?.toUpperCase() || '?'}
@@ -1106,10 +1112,10 @@ function FinancialTab() {
                         <span style={{ fontWeight: 600 }}>{g.name}</span>
                       </div>
                     </td>
-                    <td><span className="plan-badge" style={{ borderLeft: `3px solid ${g.color}` }}>{g.serviceName}</span></td>
-                    <td><strong style={{ color: '#10B981' }}>R$ {g.revenue.toFixed(2)}</strong></td>
-                    <td>{g.count}</td>
-                    <td>
+                    <td data-label="Plataforma"><span className="plan-badge" style={{ borderLeft: `3px solid ${g.color}` }}>{g.serviceName}</span></td>
+                    <td data-label="Receita"><strong style={{ color: '#10B981' }}>R$ {g.revenue.toFixed(2)}</strong></td>
+                    <td data-label="Pagamentos">{g.count}</td>
+                    <td data-label="Tipo">
                       <span className={`status-badge ${g.isOfficial ? 'active' : ''}`}>
                         {g.isOfficial ? 'Oficial' : 'Usuário'}
                       </span>
@@ -1128,8 +1134,8 @@ function FinancialTab() {
         {recentPayments.length === 0 ? (
           <div className="fin-empty">Nenhum pagamento registrado.</div>
         ) : (
-          <div className="admin-card table-responsive">
-            <table className="groups-list-table">
+          <div className="admin-card table-responsive ad-cards">
+            <table className="groups-list-table ad-card-table">
               <thead>
                 <tr>
                   <th>Data</th>
@@ -1143,22 +1149,22 @@ function FinancialTab() {
               <tbody>
                 {recentPayments.map((p, i) => (
                   <tr key={p.id || i}>
-                    <td>
+                    <td data-label="Data">
                       <span className="date-cell">
                         {p.created_at ? new Date(p.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}
                       </span>
                     </td>
-                    <td>
+                    <td className="ad-lead" data-label="Grupo">
                       <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{p.group?.name || '—'}</span>
                     </td>
-                    <td>
+                    <td data-label="Tipo">
                       <span className="plan-badge">
                         {p.payment_type === 'entrance' ? 'Adesão' : p.payment_type === 'subscription' ? 'Assinatura' : p.payment_type || '—'}
                       </span>
                     </td>
-                    <td><strong>R$ {Number(p.amount || 0).toFixed(2)}</strong></td>
-                    <td><span className="plan-badge">{p.gateway || '—'}</span></td>
-                    <td>
+                    <td data-label="Valor"><strong>R$ {Number(p.amount || 0).toFixed(2)}</strong></td>
+                    <td data-label="Gateway"><span className="plan-badge">{p.gateway || '—'}</span></td>
+                    <td data-label="Status">
                       <span className={`status-badge ${p.status === 'approved' ? 'active' : p.status === 'failed' ? 'rejected' : 'pending'}`}>
                         {p.status === 'approved' ? 'Aprovado' : p.status === 'failed' ? 'Falhou' : p.status || '—'}
                       </span>
