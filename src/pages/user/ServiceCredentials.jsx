@@ -23,7 +23,6 @@ import {
   MapPin,
   Info,
   Play,
-  Heart,
   ChevronDown,
   HelpCircle
 } from 'lucide-react';
@@ -42,7 +41,7 @@ import {
 } from '../../lib/subscriptionAccess';
 import { formatDateBR } from '../../lib/dateFormat';
 import { countRules } from '../../lib/groupRuleTypes';
-import { credentialMode, CREDENTIAL_MODE_INFO, resolveGroupContent, videoEmbed } from '../../lib/credentialMode';
+import { credentialMode, resolveGroupContent, videoEmbed } from '../../lib/credentialMode';
 import AccessDelivery from '../../components/AccessDelivery';
 import DownloadsList from '../../components/DownloadsList';
 import { deliveryRedirectUrl } from '../../lib/deliveryLink';
@@ -97,6 +96,7 @@ function ServiceCredentials() {
   /* Aba da seção de regras/observações (só existe depois do acesso). */
   const [abaInfo, setAbaInfo] = useState('regras');
   const [faqAberta, setFaqAberta] = useState(null);
+  const [faqExpandida, setFaqExpandida] = useState(false);
   const [showChat, setShowChat] = useState(false);
   // O dono pode desligar o chat do grupo. A coluna `chat_enabled` ainda pode
   // nao existir no banco (migration) — nesse caso o chat continua liberado.
@@ -596,29 +596,11 @@ function ServiceCredentials() {
   // mesmo com o espelho atrasado. (Caso Maysa, 28/11/2026.)
   const acessoLiberado = verifiedAccess === true && !accessBlocked;
 
-  // Vaga da pessoa no grupo (posição na lista de membros) e quantidade de
-  // regrinhas — o cabeçalho e a aba "Regras" mostram os dois.
-  const vaga = (group.members || []).findIndex((m) => m.user_id === user?.id) + 1;
   const regrasQtd = countRules(group.rules);
 
   return (
     <div key={serviceId} className="fade-in credentials-page">
 
-      <div className="page-header dp-cred-head">
-        <h1>Seu acesso está aqui <Heart size={26} className="dp-cred-heart" aria-hidden="true" /></h1>
-        <div className="dp-cred-sub">
-          <span>
-            {service.name} • {CREDENTIAL_MODE_INFO[mode].label}
-            {renewalDate ? ` • ativo até ${formatDateBR(renewalDate)}` : ''}
-            {' • '}Grupo {group.name}
-            {vaga ? ` • Vaga ${String(vaga).padStart(2, '0')}` : ''}
-          </span>
-          <span className={`dp-cred-status is-${renewalState}`}>
-            <span className="dp-cred-status-dot" />
-            {renewalLabel}
-          </span>
-        </div>
-      </div>
 
       {paymentStatus && paymentStatus !== 'active' && !acessoLiberado && !verifyingAccess && (
         <div className="access-blocked-card">
@@ -679,8 +661,13 @@ function ServiceCredentials() {
                 service.icon
               )}
             </div>
-            <div>
-              <h2 style={{ color: corDoTitulo(service.color) }}>{service.full_name}</h2>
+            <div className="dp-cred-titlebox">
+              <div className="dp-cred-titlerow">
+                <h2 style={{ color: corDoTitulo(service.color) }}>{service.full_name}</h2>
+                <span className={`dp-cred-status is-${renewalState}`}>
+                  <span className="dp-cred-status-dot" />{renewalLabel}
+                </span>
+              </div>
             </div>
           </div>
           <div className="credential-header-actions">
@@ -689,15 +676,15 @@ function ServiceCredentials() {
                 className={`btn btn-outline chat-toggle-btn ${showChat ? 'active' : ''}`}
                 onClick={() => setShowChat(!showChat)}
               >
-                <MessageCircle size={18} />
-                Chat do Grupo
+                <MessageCircle size={16} />
+                Chat
               </button>
             )}
             <Link
               to={`/dashboard/subscription/${activeService.id}`}
               className="btn btn-outline chat-toggle-btn"
             >
-              <Settings size={18} />
+              <Settings size={16} />
               Gerenciar
             </Link>
           </div>
@@ -707,7 +694,7 @@ function ServiceCredentials() {
           {/* O botão de acesso vem PRIMEIRO: no celular ele precisa caber na
               primeira dobra. As regras ficam uma única vez, nas abas do fim
               da página (antes elas apareciam aqui e de novo lá embaixo). */}
-          {!showChat && !showCredentials && (
+          {!showChat && !showCredentials && (accessBlocked || mode === 'shared') && (
             accessBlocked ? (
               <button
                 type="button"
@@ -731,40 +718,24 @@ function ServiceCredentials() {
             )
           )}
 
-          {/* Vídeo tutorial em destaque no topo (por plataforma/grupo). */}
-          <section className="dp-cred-video-card" aria-label="Vídeo tutorial">
-            {!embed && (
-              <div className="dp-cred-video-hero">
-                <span className="dp-cred-video-play"><Play size={30} fill="currentColor" /></span>
-                <strong>Veja como entrar (1 min)</strong>
-                <small>vídeo da plataforma/grupo</small>
-              </div>
-            )}
-            {embed && (
+          {/* Sem vídeo, nada aparece. No individual o vídeo vai na entrega. */}
+          {embed && mode === 'shared' ? (
+            <section className="dp-cred-video-card" aria-label="Vídeo tutorial">
               <div className="dp-cred-video-head">
-                <span className="dp-cred-video-icon"><Play size={18} /></span>
-                <div>
-                  <h3>Veja como entrar (1 min)</h3>
-                  <p>Assista e tire suas dúvidas em menos de 1 minuto.</p>
+                <span className="dp-cred-video-icon"><Play size={15} /></span>
+                <h3>Como entrar · vídeo</h3>
+              </div>
+              {embed.type === 'iframe' ? (
+                <div className="dp-cred-video-frame">
+                  <iframe src={embed.src} title="Tutorial em vídeo" loading="lazy" allowFullScreen />
                 </div>
-              </div>
-            )}
-            {embed?.type === 'iframe' ? (
-              <div className="dp-cred-video-frame">
-                <iframe src={embed.src} title="Tutorial em vídeo" loading="lazy" allowFullScreen />
-              </div>
-            ) : embed?.type === 'video' ? (
-              <video className="dp-cred-video-frame" src={embed.src} controls playsInline preload="metadata" />
-            ) : (
-              <p className="dp-cred-video-soon">Tutorial em vídeo em breve — enquanto isso, veja as dúvidas rápidas aqui embaixo.</p>
-            )}
-          </section>
+              ) : (
+                <video className="dp-cred-video-frame" src={embed.src} controls playsInline preload="metadata" />
+              )}
+            </section>
+          ) : null}
 
-          <div className="cred-section dp-cred-mode-card">
-            <h3>{CREDENTIAL_MODE_INFO[mode].label}</h3>
-            <p>{CREDENTIAL_MODE_INFO[mode].whatYouGet}</p>
-            {content.howItWorks && <p>{content.howItWorks}</p>}
-            {mode === 'individual' && (
+          {mode === 'individual' && (
               <AccessDelivery
                 produto={service.full_name || service.name}
                 pending={!minhaIndividual?.credential_value}
@@ -780,8 +751,7 @@ function ServiceCredentials() {
                 steps={minhaIndividual?.steps}
                 items={[{ nome: service.full_name || service.name, detalhe: group.name }]}
               />
-            )}
-          </div>
+          )}
 
           {showCredentials && mode === 'shared' && (
             <div className="credential-inline-viewer">
@@ -933,9 +903,9 @@ function ServiceCredentials() {
                 <DownloadsList downloads={content.downloads} legacyUrl={group.download_url} title="Baixar aplicativo" />
               )}
             {content.faq?.length > 0 && (
-              <div className="dp-cred-faq dp-cred-faq-big">
+              <div className="dp-cred-faq">
                 <h3><HelpCircle size={16} /> Dúvidas rápidas</h3>
-                {content.faq.slice(0, 5).map((item, i) => (
+                {content.faq.slice(0, faqExpandida ? content.faq.length : 3).map((item, i) => (
                   <div key={i} className={`dp-cred-faq-item ${faqAberta === i ? 'open' : ''}`}>
                     <button type="button" onClick={() => setFaqAberta(faqAberta === i ? null : i)} aria-expanded={faqAberta === i}>
                       <span>{item.q}</span>
@@ -944,6 +914,12 @@ function ServiceCredentials() {
                     {faqAberta === i && <p>{item.a}</p>}
                   </div>
                 ))}
+                {content.faq.length > 3 && (
+                  <button type="button" className="dp-cred-faq-more" onClick={() => setFaqExpandida(v => !v)}>
+                    {faqExpandida ? 'Ver menos' : `Ver mais (${content.faq.length - 3})`}
+                    <ChevronDown size={14} className={faqExpandida ? 'is-open' : ''} />
+                  </button>
+                )}
               </div>
             )}
 
@@ -968,8 +944,6 @@ function ServiceCredentials() {
                           days: activeService.custom_cycle_days ? `${activeService.custom_cycle_days} dias` : 'Diário'
                         }[activeService.billing_cycle] || 'Mensal')}
                     </strong>
-                    {/* Estado derivado da assinatura (mesma regra do painel). */}
-                    <span className={`access-status-tag is-${renewalState}`}>{renewalLabel}</span>
                   </div>
                 </div>
               </div>
@@ -1044,16 +1018,18 @@ function ServiceCredentials() {
                 </section>
               )}
 
-              <div className="credential-actions-row">
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline manage-sub-btn"
-                  onClick={() => setShowCredentials(false)}
-                >
-                  <EyeOff size={15} />
-                  Ocultar credenciais
-                </button>
-              </div>
+              {showCredentials && mode === 'shared' && (
+                <div className="credential-actions-row">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline manage-sub-btn"
+                    onClick={() => setShowCredentials(false)}
+                  >
+                    <EyeOff size={15} />
+                    Ocultar credenciais
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
