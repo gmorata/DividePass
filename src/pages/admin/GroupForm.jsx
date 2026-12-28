@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Loader2, Save, Plus, Trash2, CheckCircle, X, Info, UserPlus, UserMinus, Camera, RefreshCw, AlertTriangle, Tv, Crown, Eye, KeyRound, QrCode, ShieldCheck, ChevronDown, Landmark, ExternalLink, CreditCard, TrendingUp, TrendingDown } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, Plus, Trash2, CheckCircle, X, Info, UserPlus, UserMinus, Camera, RefreshCw, Search, Users, AlertTriangle, Tv, Crown, Eye, KeyRound, QrCode, ShieldCheck, ChevronDown, Landmark, ExternalLink, CreditCard, TrendingUp, TrendingDown } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import NotificationComposerCard from '../../components/NotificationComposerCard';
+import UserSearchAutocomplete from '../../components/UserSearchAutocomplete';
 import AdminToast, { scrollAdminToTop } from '../../components/AdminToast';
 import { simulatePrice, brl } from '../../lib/platformFee';
 import { hasAdsColumnAvailable, isMissingHasAdsColumn } from '../../lib/groupHasAds';
@@ -482,8 +483,7 @@ function GroupForm() {
   const [emailSubjectIncludes, setEmailSubjectIncludes] = useState('');
   const [emailAiEnabled, setEmailAiEnabled] = useState(false);
 
-  const [newMemberEmail, setNewMemberEmail] = useState('');
-  const [addingMember, setAddingMember] = useState(false);
+  const [selectedMemberUser, setSelectedMemberUser] = useState(null);
   const [groupAlertTitle, setGroupAlertTitle] = useState('Aviso do grupo');
   const [groupAlertMessage, setGroupAlertMessage] = useState('');
   const [groupAlertChannels, setGroupAlertChannels] = useState(['in_app', 'push']);
@@ -586,51 +586,6 @@ function GroupForm() {
     return () => clearTimeout(timer);
   }, [ownerQuery]);
 
-  const handleAddMember = async () => {
-    if (!newMemberEmail.trim() || !groupId) return;
-    setAddingMember(true);
-    try {
-      const { data: targetUser, error: findError } = await supabase
-        .from('users')
-        .select('id, name, email')
-        .eq('email', newMemberEmail.trim())
-        .single();
-
-      if (findError || !targetUser) {
-        alert('Usuário não encontrado com este e-mail.');
-        return;
-      }
-
-      const existingMember = members.find(m => m.user_id === targetUser.id);
-      if (existingMember) {
-        alert('Este usuário já é membro do grupo.');
-        return;
-      }
-
-      const { error: insertError } = await supabase
-        .from('group_members')
-        .insert({
-          group_id: groupId,
-          user_id: targetUser.id,
-          status: 'active',
-        });
-
-      if (insertError) throw insertError;
-
-      setMembers(prev => [...prev, {
-        user_id: targetUser.id,
-        created_at: new Date().toISOString(),
-        user: { id: targetUser.id, name: targetUser.name, email: targetUser.email },
-      }]);
-      setNewMemberEmail('');
-      setToast('Membro adicionado com sucesso!');
-    } catch (err) {
-      alert('Erro ao adicionar membro: ' + err.message);
-    } finally {
-      setAddingMember(false);
-    }
-  };
-
   const handleSyncMembers = async () => {
     setSyncing(true);
     try {
@@ -648,7 +603,7 @@ function GroupForm() {
       if (data.error) throw new Error(data.error);
       const { data: updatedMembers } = await supabase
         .from('group_members')
-        .select('user_id, status, payment_status, created_at, user:user_id (id, name, email)')
+        .select('user_id, status, payment_status, is_manual, created_at, user:user_id (id, name, nickname, email, avatar_url)')
         .eq('group_id', groupId)
         .order('created_at');
       setMembers(updatedMembers || []);
@@ -747,13 +702,18 @@ function GroupForm() {
       /* Cada canal marcado dispara o seu próprio fluxo no back. */
       const channels = [...groupAlertChannels];
 
-      const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-notification`, {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+      let resp;
+      try {
+        resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-notification`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${accessToken}`,
           'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
         },
+        signal: controller.signal,
         body: JSON.stringify({
           audience: { type: 'group', group_id: groupId },
           title,
@@ -764,6 +724,15 @@ function GroupForm() {
           metadata: { group_id: groupId, source: 'admin_group_form', channels },
         }),
       });
+
+      } catch (fetchErr) {
+        if (fetchErr?.name === 'AbortError') {
+          throw new Error('O envio demorou demais e foi interrompido. Confira e tente novamente.');
+        }
+        throw fetchErr;
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
@@ -798,7 +767,7 @@ function GroupForm() {
             ? supabase.from('group_profiles').select('*, assigned_user:assigned_to (id, name, email)').eq('group_id', groupId).order('created_at')
             : Promise.resolve({ data: null }),
           isEditing
-            ? supabase.from('group_members').select('user_id, status, payment_status, created_at, user:user_id (id, name, email)').eq('group_id', groupId).order('created_at')
+            ? supabase.from('group_members').select('user_id, status, payment_status, is_manual, created_at, user:user_id (id, name, nickname, email, avatar_url)').eq('group_id', groupId).order('created_at')
             : Promise.resolve({ data: null }),
           // A credencial IMAP foi movida para `group_mailboxes` (RLS por admin).
           isEditing
@@ -3039,13 +3008,90 @@ function GroupForm() {
             open={!!openSections.membros}
             onToggle={() => toggleSection('membros')}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-              <p className="section-desc">
-                {members.length} membro(s) neste grupo ({members.filter(m => m.status === 'active').length} ativo(s), {members.filter(m => m.status === 'pending').length} pendente(s)). Você pode adicionar ou remover membros manualmente.
-              </p>
-              <button type="button" className="btn btn-primary btn-sm" onClick={handleSyncMembers} disabled={syncing}>
-                {syncing ? <><Loader2 size={14} className="spin" /> Sincronizando...</> : <><RefreshCw size={14} /> Sincronizar Assinaturas</>}
+            {(() => {
+              const occupied = members.filter(m => m.status === 'active' || m.status === 'pending').length;
+              const maxSize = parseInt(formData.max_size, 10) || 0;
+              const free = maxSize > 0 ? Math.max(0, maxSize - occupied) : null;
+              return (
+                <div className="members-summary">
+                  <div className="members-summary-main">
+                    <span className="members-summary-icon"><Users size={20} /></span>
+                    <div>
+                      <strong>{maxSize > 0 ? `${occupied}/${maxSize} membros` : `${occupied} membro(s)`}</strong>
+                      <span>{free === null ? 'Sem limite de vagas' : free === 0 ? 'Grupo cheio — esgotado' : `${free} vaga(s) livre(s)`} · {members.filter(m => m.status === 'active').length} ativo(s)</span>
+                    </div>
+                  </div>
+                  <button type="button" className="btn btn-outline btn-sm members-sync-btn" onClick={handleSyncMembers} disabled={syncing}>
+                    {syncing ? <><Loader2 size={14} className="spin" /> Sincronizando...</> : <><RefreshCw size={14} /> Sincronizar</>}
+                  </button>
+                </div>
+              );
+            })()}
+
+            <div className="add-member-card">
+              <label htmlFor="member-search">Adicionar pessoa ao grupo</label>
+              <p>Busque por nome, apelido ou e-mail. A pessoa entra como membro manual, sem cobrança nem recorrência.</p>
+              <UserSearchAutocomplete
+                id="member-search"
+                selected={selectedMemberUser}
+                onSelect={setSelectedMemberUser}
+                onClear={() => setSelectedMemberUser(null)}
+                disabledIds={members.filter(m => m.status !== 'cancelled').map(m => m.user_id)}
+                placeholder="Ex: Sandra, apelido ou e-mail"
+              />
+              {selectedMemberUser && (
+                <button
+                  type="button"
+                  className="btn btn-primary add-member-cta"
+                  onClick={() => navigate(`/admin/groups/${groupId}/membro-manual?usuario=${selectedMemberUser.id}`)}
+                >
+                  <UserPlus size={18} /> Continuar para adicionar {selectedMemberUser.nickname || selectedMemberUser.name || 'a pessoa'}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-primary add-member-cta"
+                onClick={() => navigate(`/admin/groups/${groupId}/membro-manual`)}
+              >
+                <UserPlus size={18} /> Adicionar membro manual
               </button>
+            </div>
+
+            <div className="members-list">
+              {members.map((member, idx) => (
+                <div key={member.user_id} className="member-entry">
+                  <div className="member-info">
+                    {member.user?.avatar_url
+                      ? <img src={member.user.avatar_url} alt="" className="member-avatar" />
+                      : <span className="member-avatar member-avatar-fallback">{(member.user?.nickname || member.user?.name || member.user?.email || '?').charAt(0).toUpperCase()}</span>}
+                    <div className="member-info-main">
+                      <strong>{member.user?.name || member.user?.nickname || 'Sem nome'}</strong>
+                      <span className="member-email">{member.user?.email || member.user_id}</span>
+                    </div>
+                  </div>
+                  <div className="member-entry-actions">
+                    {member.is_manual && <span className="member-manual-badge">Manual</span>}
+                    <span className={`member-status-badge is-${member.status}`}>
+                      {member.status === 'active' ? 'Ativo' : member.status === 'pending' ? 'Pendente' : 'Cancelado'}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-icon danger"
+                      onClick={() => handleRemoveMember(member.user_id)}
+                      title="Remover membro"
+                      aria-label={`Remover ${member.user?.name || 'membro'} do grupo`}
+                    >
+                      <UserMinus size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {members.length === 0 && (
+                <p className="members-empty">
+                  Nenhum membro neste grupo ainda. Use a busca acima para adicionar a primeira pessoa.
+                </p>
+              )}
             </div>
 
             <NotificationComposerCard
@@ -3056,10 +3102,12 @@ function GroupForm() {
               channels={groupAlertChannels}
               setChannels={setGroupAlertChannels}
               onSubmit={handleSendGroupAlert}
-              loading={sendingGroupAlert || groupAlertMembers.length === 0}
+              loading={sendingGroupAlert}
               error={error}
               titleLabel="Enviar alerta para o grupo"
-              description={`Envia uma notificação para ${groupAlertMembers.length} membro(s) deste grupo.`}
+              description={groupAlertMembers.length === 0
+                ? 'Adicione membros ao grupo para poder enviar um alerta.'
+                : `Envia uma notificação para ${groupAlertMembers.length} membro(s) deste grupo.`}
               recipientsLabel={`${groupAlertMembers.length} destinatário(s)`}
               scopeBadge="Somente este grupo"
               submitLabel="Enviar alerta"
@@ -3069,65 +3117,6 @@ function GroupForm() {
               buttonType="button"
               disabled={groupAlertMembers.length === 0}
             />
-
-            <div className="members-list">
-              {members.map((member, idx) => (
-                <div key={member.user_id} className="member-entry">
-                  <div className="member-info">
-                    <span className="member-number">#{idx + 1}</span>
-                    <div>
-                      <strong>{member.user?.name || 'Sem nome'}</strong>
-                      <span className="member-email">{member.user?.email || member.user_id}</span>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{
-                      fontSize: '0.7rem',
-                      fontWeight: 600,
-                      padding: '0.2rem 0.5rem',
-                      borderRadius: '999px',
-                      background: member.status === 'active' ? 'rgba(16, 185, 129, 0.12)' : member.status === 'pending' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                      color: member.status === 'active' ? '#10B981' : member.status === 'pending' ? '#F59E0B' : '#EF4444',
-                    }}>
-                      {member.status === 'active' ? 'Ativo' : member.status === 'pending' ? 'Pendente' : 'Cancelado'}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn-icon danger"
-                      onClick={() => handleRemoveMember(member.user_id)}
-                      title="Remover membro"
-                    >
-                      <UserMinus size={16} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {members.length === 0 && (
-                <p className="section-desc" style={{ textAlign: 'center', padding: '1rem' }}>
-                  Nenhum membro neste grupo.
-                </p>
-              )}
-            </div>
-
-            <div className="add-member-row">
-              <input
-                type="email"
-                value={newMemberEmail}
-                onChange={e => setNewMemberEmail(e.target.value)}
-                placeholder="E-mail do usuário para adicionar"
-                onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddMember())}
-              />
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={handleAddMember}
-                disabled={addingMember || !newMemberEmail.trim()}
-              >
-                {addingMember ? <Loader2 size={14} className="spin" /> : <UserPlus size={14} />}
-                Adicionar
-              </button>
-            </div>
           </AccordionSection>
         )}
 

@@ -167,11 +167,27 @@
   }
 
   .notification-composer-channel-toggle {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .55rem;
   }
 
   .channel-btn {
     width: 100%;
+    min-height: 52px;
     justify-content: center;
+    padding: .6rem .4rem;
+    box-sizing: border-box;
   }
+
+  .notification-composer-footer { justify-content: stretch; }
+  .notification-composer-footer .btn {
+    width: 100%;
+    min-height: 54px;
+    justify-content: center;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .notification-composer-card { padding: .9rem; }
+  .notification-composer-header { gap: .5rem; }
 }

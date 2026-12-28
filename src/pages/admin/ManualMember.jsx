@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, KeyRound,
   Loader2, Search, ShieldCheck, Trash2, UserPlus, Users,
@@ -12,6 +12,7 @@ import {
   isManualSubscription, manualSubscriptionPayload, manualValidityLabel,
   manualUntilPassed, manualBadgeLabel, manualExitMode, MANUAL_REASONS,
 } from '../../lib/manualMember';
+import UserSearchAutocomplete, { maskEmail } from '../../components/UserSearchAutocomplete';
 import './ManualMember.css';
 
 /**
@@ -41,14 +42,12 @@ function sanitize(value) {
 
 export default function ManualMember() {
   const { groupId: groupIdParam } = useParams();
+  const [searchParams] = useSearchParams();
   const { user, isAdmin } = useAuth();
   const [toast, setToast] = useState(null);
   const [groups, setGroups] = useState([]);
   const [groupId, setGroupId] = useState(groupIdParam || '');
   const [groupSearch, setGroupSearch] = useState('');
-  const [userSearch, setUserSearch] = useState('');
-  const [userResults, setUserResults] = useState([]);
-  const [searching, setSearching] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [exitMode, setExitMode] = useState('manual_only');
   const [reason, setReason] = useState('negociacao_interna');
@@ -132,21 +131,18 @@ export default function ManualMember() {
 
   useEffect(() => { loadManualMembers(); }, [loadManualMembers]);
 
+  // Pessoa pré-selecionada vinda da busca do gerenciar grupo (?usuario=id).
   useEffect(() => {
-    const term = sanitize(userSearch);
-    if (term.length < 2) { setUserResults([]); return undefined; }
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, name, email')
-        .or(`name.ilike.%${term}%,email.ilike.%${term}%`)
-        .limit(10);
-      setSearching(false);
-      if (!error) setUserResults(data || []);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [userSearch]);
+    const userId = searchParams.get('usuario');
+    if (!userId) return undefined;
+    let cancelled = false;
+    supabase.from('users')
+      .select('id, name, nickname, email, avatar_url')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(({ data }) => { if (!cancelled && data) setSelectedUser(data); });
+    return () => { cancelled = true; };
+  }, [searchParams]);
 
   const filteredGroups = useMemo(() => {
     const term = sanitize(groupSearch).toLowerCase();
@@ -415,8 +411,8 @@ export default function ManualMember() {
           <div className="mm-selected">
             <CheckCircle2 size={18} />
             <div>
-              <strong>{selectedUser.name || 'Sem nome'}</strong>
-              <span>{selectedUser.email}</span>
+              <strong>{selectedUser.name || selectedUser.nickname || 'Sem nome'}</strong>
+              <span>{[selectedUser.nickname ? `@${selectedUser.nickname}` : null, maskEmail(selectedUser.email)].filter(Boolean).join(' · ')}</span>
             </div>
             <button type="button" className="mm-link-btn" onClick={() => setSelectedUser(null)}>
               Trocar
@@ -424,26 +420,12 @@ export default function ManualMember() {
           </div>
         ) : (
           <>
-            <label className="mm-field">
-              <span><Search size={14} /> Buscar usuário cadastrado por nome ou e-mail</span>
-              <input
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                placeholder="Digite pelo menos 2 letras…"
-              />
-            </label>
-            {searching && <p className="mm-hint"><Loader2 size={15} className="mm-spin" /> Buscando…</p>}
-            <div className="mm-results">
-              {userResults.map((u) => (
-                <button key={u.id} type="button" className="mm-result" onClick={() => setSelectedUser(u)}>
-                  <strong>{u.name || 'Sem nome'}</strong>
-                  <span>{u.email}</span>
-                </button>
-              ))}
-              {!searching && sanitize(userSearch).length >= 2 && userResults.length === 0 && (
-                <p className="mm-hint">Ninguém encontrado. A pessoa precisa ter cadastro na DividePass primeiro.</p>
-              )}
-            </div>
+            <span className="mm-field-label"><Search size={14} /> Buscar usuário cadastrado por nome, apelido ou e-mail</span>
+            <UserSearchAutocomplete
+              id="manual-member-user-search"
+              onSelect={setSelectedUser}
+              placeholder="Digite pelo menos 2 letras…"
+            />
           </>
         )}
       </section>
