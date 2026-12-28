@@ -23,6 +23,7 @@ import {
   maskPixKey, unmaskPixKey, remaskPixKey,
 } from '../../lib/pixKeyMask';
 import { statusGrupoLabel } from '../../lib/groupEstado';
+import { isManualSubscription, manualValidityLabel, manualBadgeLabel, manualExitMode } from '../../lib/manualMember';
 import './ManageGroup.css';
 
 /* Rótulos em pt-BR dos status de saque (vistos pelo admin no histórico). */
@@ -1239,25 +1240,50 @@ function ManageGroup() {
                 <Users size={18} />
                 <h3>Membros ({members.length})</h3>
               </div>
-              <button className="btn btn-ghost btn-sm" onClick={handleSyncMembers} disabled={syncing}>
-                {syncing ? <><Loader2 size={14} className="spin" /> Sincronizando...</> : 'Sincronizar Assinaturas'}
-              </button>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {isAdmin && (
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => navigate(`/admin/groups/${groupId}/membro-manual`)}
+                  >
+                    Adicionar membro manual
+                  </button>
+                )}
+                <button className="btn btn-ghost btn-sm" onClick={handleSyncMembers} disabled={syncing}>
+                  {syncing ? <><Loader2 size={14} className="spin" /> Sincronizando...</> : 'Sincronizar Assinaturas'}
+                </button>
+              </div>
             </div>
 
             {members.length === 0 ? (
               <p className="manage-empty-text">Nenhum membro no grupo ainda.</p>
             ) : (
               <div className="manage-members-list">
-                {members.map((member, idx) => (
+                {members.map((member, idx) => {
+                  const manualSub = isAdmin
+                    ? subscriptions.find(s => s.user_id === member.user_id && s.status === 'active' && isManualSubscription(s))
+                    : null;
+                  return (
                   <div key={member.user_id} className="manage-member-row">
                     <div className="manage-member-number">#{idx + 1}</div>
                     <div className="manage-member-info">
                       <strong>{member.user?.name || 'Sem nome'}</strong>
                       <span>{member.user?.email || member.user_id}</span>
+                      {manualSub && (
+                        <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.25rem' }}>
+                          <span style={{ padding: '2px 9px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 750, color: '#ede9fe', background: 'linear-gradient(135deg,#7c3aed,#d946ef)' }}>
+                            {manualBadgeLabel(manualSub)}
+                          </span>
+                          {manualExitMode(manualSub) !== 'auto_remove' && (
+                            <span style={{ fontSize: '0.78rem' }}>{manualValidityLabel(manualSub)}</span>
+                          )}
+                        </span>
+                      )}
                     </div>
                     <CheckCircle size={16} className="manage-member-check" />
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

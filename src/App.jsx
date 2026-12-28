@@ -86,6 +86,7 @@ import EmailManagement from './pages/admin/EmailManagement';
 import PulseCatalog from './pages/admin/PulseCatalog';
 import PulseOrderDetail from './pages/admin/PulseOrderDetail';
 import DeliverCredentials from './pages/admin/DeliverCredentials';
+import ManualMember from './pages/admin/ManualMember';
 
 // Pesquisa (public)
 import Pesquisa from './pages/user/Pesquisa';
@@ -231,6 +232,10 @@ function App() {
                 (nunca pop-up): fila do operador → cadastrar credencial. */}
             <Route path="entregas/:subscriptionId" element={<DeliverCredentials />} />
             <Route path="entregas/grupo/:groupId/usuario/:userId" element={<DeliverCredentials />} />
+            {/* Membro manual (negociação interna): página inteira do admin;
+                só sai por remoção manual, nunca pela sincronização. */}
+            <Route path="membro-manual" element={<ManualMember />} />
+            <Route path="groups/:groupId/membro-manual" element={<ManualMember />} />
             </Route>
 
             {/* Platform SEO pages - any single-segment path matches here */}
