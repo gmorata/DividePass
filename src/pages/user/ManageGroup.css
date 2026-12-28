@@ -1825,3 +1825,19 @@
     display: none;
   }
 }
+
+/* Botões de ação legíveis no escuro (btn-ghost não tinha estilo). */
+.manage-action-btn {
+  min-height: 44px; padding: 10px 16px; border-radius: 12px; cursor: pointer;
+  font: inherit; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #d946ef);
+  border: 1px solid rgba(196,181,253,.65);
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.manage-action-btn:disabled { opacity: .55; cursor: wait; }
+.finance-manual-cell {
+  grid-column: span 3; justify-self: start;
+  padding: 5px 11px; border-radius: 999px; font-size: .82rem; font-weight: 700;
+  color: #ede9fe; background: rgba(124,58,237,.3);
+  border: 1px solid rgba(167,139,250,.5); white-space: nowrap;
+}

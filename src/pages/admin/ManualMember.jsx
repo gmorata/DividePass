@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
-import AdminToast, { scrollAdminToTop } from '../../components/AdminToast';
+import AdminToast from '../../components/AdminToast';
 import { credentialMode } from '../../lib/credentialMode';
 import {
   isManualSubscription, manualSubscriptionPayload, manualValidityLabel,
@@ -32,8 +32,8 @@ import './ManualMember.css';
 const PERIODS = [
   { id: '30', label: '30 dias', days: 30 },
   { id: '90', label: '90 dias', days: 90 },
-  { id: 'custom', label: 'Data personalizada', days: null },
-  { id: 'none', label: 'Sem validade', days: null },
+  { id: 'custom', label: 'Data…', days: null },
+  { id: 'none', label: 'Sem data', days: null },
 ];
 
 function sanitize(value) {
@@ -59,6 +59,7 @@ export default function ManualMember() {
   const [manualMembers, setManualMembers] = useState([]);
   const [activeCount, setActiveCount] = useState(0);
   const [busyId, setBusyId] = useState(null);
+  const [missing, setMissing] = useState(null); // 'group' | 'user' | 'date' | 'overflow'
 
   const group = useMemo(
     () => groups.find((g) => g.id === groupId) || null,
@@ -87,7 +88,7 @@ export default function ManualMember() {
         .order('name')
         .limit(500);
       if (cancelled) return;
-      if (error) setToast({ type: 'error', text: `Erro ao carregar grupos: ${error.message}` });
+      if (error) setToast({ type: 'error', message: 'Erro ao carregar grupos.' });
       else setGroups(data || []);
     })();
     return () => { cancelled = true; };
@@ -110,7 +111,7 @@ export default function ManualMember() {
         .eq('status', 'active'),
     ]);
     if (subsRes.error) {
-      setToast({ type: 'error', text: `Erro ao listar membros manuais: ${subsRes.error.message}` });
+      setToast({ type: 'error', message: 'Erro ao listar manuais.' });
       setManualMembers([]);
     } else {
       const subs = subsRes.data || [];
@@ -152,20 +153,23 @@ export default function ManualMember() {
     return list.slice(0, 60);
   }, [groups, groupSearch]);
 
+  function flagMissing(field, message) {
+    setMissing(field);
+    setToast({ type: 'error', message });
+    document.getElementById(`mm-step-${field}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   async function handleAdd() {
-    if (!selectedUser || !group) return;
-    if (period === 'custom' && !manualUntil) {
-      setToast({ type: 'error', text: exitMode === 'auto_remove' ? 'Escolha a data de autoexclusão.' : 'Escolha a data de validade combinada.' });
-      return;
-    }
+    if (saving) return;
+    if (!group) { flagMissing('group', 'Escolha o grupo.'); return; }
+    if (!selectedUser) { flagMissing('user', 'Escolha a pessoa.'); return; }
+    setMissing(null);
+    if (period === 'custom' && !manualUntil) { flagMissing('date', 'Escolha a data.'); return; }
     if (exitMode === 'auto_remove' && (!manualUntil || new Date(manualUntil) <= new Date())) {
-      setToast({ type: 'error', text: 'Autoexclusão precisa de uma data futura (30/90 dias ou data personalizada).' });
-      return;
+      flagMissing('date', 'Autoexclusão precisa de data futura.'); return;
     }
-    if (isFull && !overflowOk) {
-      setToast({ type: 'error', text: 'Grupo cheio: confirme que quer adicionar acima do limite de vagas.' });
-      return;
-    }
+    if (isFull && !overflowOk) { flagMissing('overflow', 'Grupo cheio: confirme acima do limite.'); return; }
     setSaving(true);
     try {
       // Já existe assinatura desta pessoa neste grupo?
@@ -177,10 +181,10 @@ export default function ManualMember() {
         .maybeSingle();
       if (exErr) throw exErr;
       if (existing?.status === 'active' && !isManualSubscription(existing)) {
-        throw new Error('Esta pessoa já tem assinatura paga ativa neste grupo. Nada foi alterado.');
+        throw new Error('Já tem assinatura paga neste grupo.');
       }
       if (existing?.status === 'active' && isManualSubscription(existing)) {
-        throw new Error('Esta pessoa já é membro manual ativo neste grupo.');
+        throw new Error('Já é membro manual aqui.');
       }
 
       const payload = manualSubscriptionPayload({
@@ -225,20 +229,15 @@ export default function ManualMember() {
         }, { onConflict: 'subscription_id' });
       }
 
-      setToast({
-        type: 'success',
-        text: exitMode === 'auto_remove'
-          ? `${selectedUser.name || 'Pessoa'} entrou como membro manual e autoexclui em ${new Date(manualUntil).toLocaleDateString('pt-BR')}.`
-          : `${selectedUser.name || 'Pessoa'} entrou como membro manual. Sem cobrança, sem recorrência — só sai por remoção manual.`,
-      });
-      scrollAdminToTop();
+      setToast({ type: 'success', message: 'Membro adicionado.' });
       setSelectedUser(null);
-      setUserSearch('');
       setNote('');
       setOverflowOk(false);
       await loadManualMembers();
+      document.getElementById('mm-manual-list')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
-      setToast({ type: 'error', text: e.message || 'Não foi possível adicionar o membro manual.' });
+      setToast({ type: 'error', message: e.message || 'Não deu para adicionar.' });
     } finally {
       setSaving(false);
     }
@@ -263,13 +262,13 @@ export default function ManualMember() {
       if (error) throw error;
       setToast({
         type: 'success',
-        text: isAuto
-          ? `Autoexclusão prorrogada para ${new Date(until).toLocaleDateString('pt-BR')}.`
-          : 'Validade combinada prorrogada em 30 dias (só referência).',
+        message: isAuto
+          ? `Autoexclui ${new Date(until).toLocaleDateString('pt-BR')}.`
+          : 'Validade +30 dias.',
       });
       await loadManualMembers();
     } catch (e) {
-      setToast({ type: 'error', text: e.message });
+      setToast({ type: 'error', message: e.message });
     } finally {
       setBusyId(null);
     }
@@ -280,8 +279,8 @@ export default function ManualMember() {
     const nome = sub.user?.name || 'esta pessoa';
     const autoDate = new Date(Date.now() + 30 * 86400000);
     const ok = window.confirm(isAuto
-      ? `Trocar ${nome} para "Só sai manualmente"?\n\nA autoexclusão programada é cancelada e ela só sai pelo botão remover.`
-      : `Programar autoexclusão de ${nome} em ${autoDate.toLocaleDateString('pt-BR')} (30 dias)?\n\nNa data, o acesso é inativado automaticamente (histórico preservado) e a vaga libera. Dá para prorrogar ou voltar ao modo manual antes.`);
+      ? `${nome}: só sai manualmente?`
+      : `${nome}: autoexcluir em ${autoDate.toLocaleDateString('pt-BR')}?`);
     if (!ok) return;
     setBusyId(sub.id);
     try {
@@ -293,10 +292,10 @@ export default function ManualMember() {
         .update({ ...patch, updated_at: new Date().toISOString() })
         .eq('id', sub.id);
       if (error) throw error;
-      setToast({ type: 'success', text: isAuto ? 'Agora só sai manualmente.' : `Autoexclusão programada para ${autoDate.toLocaleDateString('pt-BR')}.` });
+      setToast({ type: 'success', message: isAuto ? 'Só sai manualmente.' : `Autoexclui ${autoDate.toLocaleDateString('pt-BR')}.` });
       await loadManualMembers();
     } catch (e) {
-      setToast({ type: 'error', text: e.message });
+      setToast({ type: 'error', message: e.message });
     } finally {
       setBusyId(null);
     }
@@ -304,11 +303,7 @@ export default function ManualMember() {
 
   async function handleRemove(sub) {
     const nome = sub.user?.name || 'esta pessoa';
-    const ok = window.confirm(
-      `Remover ${nome} agora manualmente?\n\n` +
-      'O acesso encerra na hora, a vaga libera e o histórico fica ' +
-      'preservado, sem cobrança.',
-    );
+    const ok = window.confirm(`Remover ${nome} agora?`);
     if (!ok) return;
     setBusyId(sub.id);
     try {
@@ -324,10 +319,10 @@ export default function ManualMember() {
         .eq('group_id', sub.group_id)
         .eq('user_id', sub.user_id);
       if (memErr) throw memErr;
-      setToast({ type: 'success', text: `${nome} foi removido manualmente e perdeu o acesso ao grupo.` });
+      setToast({ type: 'success', message: `${nome} removido.` });
       await loadManualMembers();
     } catch (e) {
-      setToast({ type: 'error', text: e.message });
+      setToast({ type: 'error', message: e.message });
     } finally {
       setBusyId(null);
     }
@@ -336,7 +331,7 @@ export default function ManualMember() {
   if (!isAdmin) {
     return (
       <div className="mm-page">
-        <p className="mm-empty">Apenas administradores podem adicionar membro manual.</p>
+        <p className="mm-empty">Só admin.</p>
       </div>
     );
   }
@@ -344,36 +339,23 @@ export default function ManualMember() {
   return (
     <div className="mm-page">
       <AdminToast toast={toast} onClose={() => setToast(null)} />
-      <Link to="/admin" className="mm-back"><ArrowLeft size={16} /> Voltar ao painel</Link>
-      <h1 className="mm-title"><UserPlus size={24} /> Adicionar membro manual</h1>
-      <p className="mm-subtitle">
-        Para negociação interna: a pessoa entra no grupo sem pagar mensalidade
-        e sem recorrência. Não gera cobrança, fatura nem crédito ao dono.
-      </p>
+      <Link to="/admin" className="mm-back"><ArrowLeft size={16} /> Painel</Link>
+      <h1 className="mm-title"><UserPlus size={22} /> Membro manual</h1>
 
-      <div className="mm-rule">
-        <ShieldCheck size={18} />
-        <span>
-          <strong>Você escolhe a saída:</strong> “Só sai manualmente” (padrão —
-          sincronização e vencimento nunca removem) ou “Autoexcluir em…” para
-          troca após estorno, com saída automática na data programada.
-        </span>
-      </div>
-
-      <section className="mm-card">
+      <section id="mm-step-group" className={`mm-card ${missing === 'group' || missing === 'overflow' ? 'is-missing' : ''}`}>
         <h2>1. Grupo</h2>
         <label className="mm-field">
-          <span>Buscar grupo ou plataforma</span>
+          <span>Buscar</span>
           <input
             value={groupSearch}
             onChange={(e) => setGroupSearch(e.target.value)}
-            placeholder="Ex.: Netflix, Claude, Grupo 3…"
+            placeholder="Netflix, Claude, Grupo 3…"
           />
         </label>
         <label className="mm-field">
           <span>Grupo</span>
-          <select value={groupId} onChange={(e) => { setGroupId(e.target.value); setOverflowOk(false); }}>
-            <option value="">Selecione o grupo…</option>
+          <select value={groupId} onChange={(e) => { setGroupId(e.target.value); setOverflowOk(false); setMissing(null); }}>
+            <option value="">Selecione…</option>
             {filteredGroups.map((g) => (
               <option key={g.id} value={g.id}>
                 {(g.service?.name ? `${g.service.name} · ` : '') + g.name}
@@ -386,8 +368,8 @@ export default function ManualMember() {
           <p className="mm-hint">
             <Users size={15} />{' '}
             {individual
-              ? 'Via Parceiro — credencial individual, sem vagas. Depois de adicionar, entregue a credencial pela página de entrega.'
-              : `Grupo compartilhado — ocupa 1 vaga. Agora: ${activeCount}${maxSize ? ` de ${maxSize}` : ''} membro(s) ativo(s).`}
+              ? 'Via Parceiro · sem vagas'
+              : `Compartilhado · ${activeCount}${maxSize ? `/${maxSize}` : ''} · ocupa 1 vaga`}
           </p>
         )}
         {isFull && (
@@ -398,14 +380,13 @@ export default function ManualMember() {
               onChange={(e) => setOverflowOk(e.target.checked)}
             />
             <span>
-              <AlertTriangle size={15} /> Este grupo já está cheio ({activeCount}/{maxSize}).
-              Confirmo adicionar <strong>acima do limite de vagas</strong>.
+              <AlertTriangle size={15} /> Cheio ({activeCount}/{maxSize}). Adicionar <strong>acima do limite</strong>.
             </span>
           </label>
         )}
       </section>
 
-      <section className="mm-card">
+      <section id="mm-step-user" className={`mm-card ${missing === 'user' ? 'is-missing' : ''}`}>
         <h2>2. Pessoa</h2>
         {selectedUser ? (
           <div className="mm-selected">
@@ -420,47 +401,47 @@ export default function ManualMember() {
           </div>
         ) : (
           <>
-            <span className="mm-field-label"><Search size={14} /> Buscar usuário cadastrado por nome, apelido ou e-mail</span>
+            <span className="mm-field-label"><Search size={14} /> Nome, apelido ou e-mail</span>
             <UserSearchAutocomplete
               id="manual-member-user-search"
-              onSelect={setSelectedUser}
-              placeholder="Digite pelo menos 2 letras…"
+              onSelect={(u) => { setSelectedUser(u); setMissing(null); }}
+              placeholder="Digite 2+ letras…"
             />
           </>
         )}
       </section>
 
-      <section className="mm-card">
-        <h2>3. Motivo e saída</h2>
+      <section id="mm-step-date" className={`mm-card ${missing === 'date' ? 'is-missing' : ''}`}>
+        <h2>3. Saída</h2>
         <label className="mm-field">
-          <span>Motivo interno (nunca aparece para o cliente)</span>
+          <span>Motivo (só admin)</span>
           <select value={reason} onChange={(e) => setReason(e.target.value)}>
             {MANUAL_REASONS.map((r) => (
               <option key={r.id} value={r.id}>{r.label}</option>
             ))}
           </select>
         </label>
-        <span className="mm-field-label">Modo de saída</span>
+        <span className="mm-field-label">Saída</span>
         <div className="mm-exit-modes">
           <button
             type="button"
             className={`mm-exit-mode ${exitMode === 'manual_only' ? 'is-active' : ''}`}
             onClick={() => setExitMode('manual_only')}
           >
-            <strong>Manual · só sai manualmente</strong>
-            <span>Sincronização e vencimento nunca removem. Só o botão remover encerra.</span>
+            <strong>Só sai manualmente</strong>
+            <span>Você remove</span>
           </button>
           <button
             type="button"
             className={`mm-exit-mode ${exitMode === 'auto_remove' ? 'is-active' : ''}`}
             onClick={() => { setExitMode('auto_remove'); if (period === 'none') setPeriod('30'); }}
           >
-            <strong>Manual · autoexcluir em…</strong>
-            <span>Para troca após estorno: na data programada sai sozinho, vaga libera.</span>
+            <strong>Autoexcluir</strong>
+            <span>Sai na data</span>
           </button>
         </div>
         <span className="mm-field-label">
-          {exitMode === 'auto_remove' ? 'Autoexcluir em' : 'Validade combinada (só referência)'}
+          {exitMode === 'auto_remove' ? 'Data de saída' : 'Validade (referência)'}
         </span>
         <div className="mm-periods">
           {PERIODS.filter((p) => exitMode !== 'auto_remove' || p.id !== 'none').map((p) => (
@@ -476,51 +457,59 @@ export default function ManualMember() {
         </div>
         {period === 'custom' && (
           <label className="mm-field">
-            <span>{exitMode === 'auto_remove' ? 'Data de autoexclusão' : 'Data combinada'}</span>
+            <span>Data</span>
             <input type="date" value={customDate} onChange={(e) => setCustomDate(e.target.value)} />
           </label>
         )}
-        <p className="mm-hint">
-          <CalendarClock size={15} />{' '}
-          {exitMode === 'auto_remove'
-            ? <>Na data, assinatura e vínculo são inativados (histórico preservado), a vaga libera e a contagem cai. Dá para prorrogar, trocar o modo ou remover antes.</>
-            : <>Passou da data, o acesso <strong>não</strong> cai sozinho: aparece o alerta “validade combinada vencida — revisar” e você decide prorrogar ou remover manualmente.</>}
-        </p>
         <label className="mm-field">
-          <span>Observação interna (opcional, nunca aparece para o cliente)</span>
+          <span>Nota interna (opcional)</span>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={2}
-            placeholder="Ex.: troca após estorno do produto anterior"
+            placeholder="Ex.: troca após estorno"
           />
         </label>
       </section>
 
       <section className="mm-card mm-confirm">
         <h2>Confirmação</h2>
-        <ul>
-          <li>{selectedUser ? <strong>{selectedUser.name || selectedUser.email}</strong> : 'Selecione a pessoa'} entra em {group ? <strong>{group.name}</strong> : 'selecione o grupo'} como <strong>{exitMode === 'auto_remove' && manualUntil ? `Manual · autoexclui em ${new Date(manualUntil).toLocaleDateString('pt-BR')}` : 'Manual · só sai manualmente'}</strong> ({MANUAL_REASONS.find((r) => r.id === reason)?.label}).</li>
-          <li>Sem cobrança, sem recorrência, sem fatura e sem crédito em carteira do dono.</li>
-          <li>{individual ? 'Via Parceiro: não ocupa vaga; a credencial é entregue na página de entrega.' : 'Ocupa 1 vaga e conta como membro de verdade na somatória (catálogo, vagas restantes e ocupação x/max), mesmo sem assinatura pagante. Se encher o grupo, ele fecha como Esgotado.'}</li>
-          <li>{exitMode === 'auto_remove' ? 'Na data programada a autoexclusão inativa o acesso e libera a vaga; antes disso dá para prorrogar, trocar o modo ou remover agora.' : 'A sincronização nunca remove; só o botão “Remover manualmente” encerra o acesso.'}</li>
-        </ul>
+        <p className="mm-confirm-line">
+          <strong>{selectedUser ? (selectedUser.name || selectedUser.email) : 'Pessoa'}</strong>
+          <span aria-hidden="true"> → </span>
+          <strong>{group ? group.name : 'Grupo'}</strong>
+        </p>
+        <div className="mm-chips">
+          <span className="mm-chip">Manual</span>
+          <span className="mm-chip">{exitMode === 'auto_remove' && manualUntil ? `Autoexclui ${new Date(manualUntil).toLocaleDateString('pt-BR')}` : 'Só sai manualmente'}</span>
+          <span className="mm-chip">Sem cobrança</span>
+          {!individual && <span className="mm-chip">Ocupa 1 vaga</span>}
+        </div>
+        <details className="mm-details">
+          <summary>Ver detalhes</summary>
+          <ul>
+            <li>Motivo: {MANUAL_REASONS.find((r) => r.id === reason)?.label} (só admin).</li>
+            <li>Sem recorrência, fatura ou crédito ao dono.</li>
+            <li>{individual ? 'Via Parceiro: entregue a credencial depois.' : 'Conta na somatória; se encher, fecha como Esgotado.'}</li>
+            <li>{exitMode === 'auto_remove' ? 'Na data, acesso inativa e vaga libera.' : 'Sincronização não remove.'}</li>
+          </ul>
+        </details>
         <button
           type="button"
           className="mm-cta"
-          disabled={!selectedUser || !group || saving || (isFull && !overflowOk)}
+          disabled={saving}
           onClick={handleAdd}
         >
           {saving ? <Loader2 size={18} className="mm-spin" /> : <UserPlus size={18} />}
-          Adicionar membro manual
+          {saving ? 'Adicionando...' : 'Adicionar'}
         </button>
       </section>
 
       {group && (
-        <section className="mm-card">
-          <h2>Membros manuais neste grupo ({manualMembers.length})</h2>
+        <section id="mm-manual-list" className="mm-card">
+          <h2>Manuais ({manualMembers.length})</h2>
           {manualMembers.length === 0 ? (
-            <p className="mm-hint">Nenhum membro manual ativo neste grupo.</p>
+            <p className="mm-hint">Nenhum manual aqui.</p>
           ) : (
             <div className="mm-list">
               {manualMembers.map((sub) => (
@@ -532,7 +521,7 @@ export default function ManualMember() {
                       {manualBadgeLabel(sub)}
                     </span>
                     {sub.manual_reason && (
-                      <span>Motivo: {MANUAL_REASONS.find((r) => r.id === sub.manual_reason)?.label || sub.manual_reason}</span>
+                      <span>{MANUAL_REASONS.find((r) => r.id === sub.manual_reason)?.label || sub.manual_reason}</span>
                     )}
                     {manualExitMode(sub) !== 'auto_remove' && (
                       <span className={manualUntilPassed(sub) ? 'mm-validity is-overdue' : 'mm-validity'}>
@@ -544,18 +533,18 @@ export default function ManualMember() {
                   <div className="mm-member-actions">
                     {individual && (
                       <Link className="mm-action" to={`/admin/entregas/${sub.id}`}>
-                        <KeyRound size={15} /> Entregar credenciais
+                        <KeyRound size={15} /> Entregar
                       </Link>
                     )}
                     <button type="button" className="mm-action" disabled={busyId === sub.id} onClick={() => handleExtend(sub)}>
-                      <CalendarClock size={15} /> Prorrogar 30 dias
+                      <CalendarClock size={15} /> +30 dias
                     </button>
                     <button type="button" className="mm-action" disabled={busyId === sub.id} onClick={() => handleToggleMode(sub)}>
                       <ShieldCheck size={15} />
-                      {manualExitMode(sub) === 'auto_remove' ? 'Trocar para só sai manualmente' : 'Autoexcluir em 30 dias'}
+                      {manualExitMode(sub) === 'auto_remove' ? 'Só manual' : 'Autoexcluir 30d'}
                     </button>
                     <button type="button" className="mm-action is-danger" disabled={busyId === sub.id} onClick={() => handleRemove(sub)}>
-                      <Trash2 size={15} /> Remover agora manualmente
+                      <Trash2 size={15} /> Remover
                     </button>
                   </div>
                 </article>

@@ -76,3 +76,24 @@
   border-color: #a78bfa; box-shadow: 0 8px 22px rgba(124,58,237,.28); }
 .mm-badge.is-auto { background: linear-gradient(135deg, #b45309, #d946ef); }
 @media (max-width: 560px) { .mm-exit-modes { grid-template-columns: 1fr; } }
+
+/* Texto enxuto: confirmação em chips, detalhe colapsado. */
+.mm-title { font-size: 1.3rem; }
+.mm-card { padding: 15px; margin-bottom: 12px; }
+.mm-card h2 { font-size: 1rem; margin-bottom: 11px; }
+.mm-field { margin-bottom: 11px; }
+.mm-field > span, .mm-field-label { font-size: .88rem; }
+.mm-hint { font-size: .88rem; line-height: 1.4; }
+.mm-exit-mode { min-height: 58px; padding: 11px 13px; }
+.mm-exit-mode span { font-size: .84rem; }
+.mm-confirm-line { font-size: 1.02rem; margin: 0 0 11px; }
+.mm-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 6px; }
+.mm-chip { padding: 6px 11px; border-radius: 999px; font-size: .82rem; font-weight: 700;
+  color: #ede9fe; background: rgba(124,58,237,.28); border: 1px solid rgba(167,139,250,.45); white-space: nowrap; }
+.mm-details { margin: 4px 0 14px; }
+.mm-details summary { cursor: pointer; color: #b79cff; font-weight: 650; font-size: .9rem;
+  min-height: 44px; display: flex; align-items: center; }
+.mm-details ul { margin: 2px 0 4px; padding-left: 18px; line-height: 1.55;
+  color: var(--text-secondary, #b9b3d6); font-size: .9rem; }
+.mm-confirm ul { line-height: 1.55; }
+.mm-card.is-missing { border-color: rgba(248,113,113,.8); box-shadow: 0 0 0 2px rgba(248,113,113,.35); }

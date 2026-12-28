@@ -17,7 +17,7 @@ export function scrollAdminToTop() {
  * (invisível), por isso "salvar não mostrava nada".
  */
 export default function AdminToast({ toast, onClose }) {
-  const message = typeof toast === 'string' ? toast : toast?.message;
+  const message = typeof toast === 'string' ? toast : (toast?.message || toast?.text);
   const type = typeof toast === 'string' ? 'success' : (toast?.type || 'success');
 
   useEffect(() => {

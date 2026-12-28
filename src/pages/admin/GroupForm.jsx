@@ -3004,7 +3004,7 @@ function GroupForm() {
         {isEditing && (
           <AccordionSection
             id="membros"
-            title="Membros do Grupo"
+            title="Membros"
             open={!!openSections.membros}
             onToggle={() => toggleSection('membros')}
           >
@@ -3018,7 +3018,7 @@ function GroupForm() {
                     <span className="members-summary-icon"><Users size={20} /></span>
                     <div>
                       <strong>{maxSize > 0 ? `${occupied}/${maxSize} membros` : `${occupied} membro(s)`}</strong>
-                      <span>{free === null ? 'Sem limite de vagas' : free === 0 ? 'Grupo cheio — esgotado' : `${free} vaga(s) livre(s)`} · {members.filter(m => m.status === 'active').length} ativo(s)</span>
+                      <span>{free === null ? 'Sem limite' : free === 0 ? 'Esgotado' : `${free} vaga(s)`} · {members.filter(m => m.status === 'active').length} ativo(s)</span>
                     </div>
                   </div>
                   <button type="button" className="btn btn-outline btn-sm members-sync-btn" onClick={handleSyncMembers} disabled={syncing}>
@@ -3029,15 +3029,14 @@ function GroupForm() {
             })()}
 
             <div className="add-member-card">
-              <label htmlFor="member-search">Adicionar pessoa ao grupo</label>
-              <p>Busque por nome, apelido ou e-mail. A pessoa entra como membro manual, sem cobrança nem recorrência.</p>
+              <label htmlFor="member-search">Adicionar pessoa</label>
               <UserSearchAutocomplete
                 id="member-search"
                 selected={selectedMemberUser}
                 onSelect={setSelectedMemberUser}
                 onClear={() => setSelectedMemberUser(null)}
                 disabledIds={members.filter(m => m.status !== 'cancelled').map(m => m.user_id)}
-                placeholder="Ex: Sandra, apelido ou e-mail"
+                placeholder="Nome, apelido ou e-mail"
               />
               {selectedMemberUser && (
                 <button
@@ -3045,7 +3044,7 @@ function GroupForm() {
                   className="btn btn-primary add-member-cta"
                   onClick={() => navigate(`/admin/groups/${groupId}/membro-manual?usuario=${selectedMemberUser.id}`)}
                 >
-                  <UserPlus size={18} /> Continuar para adicionar {selectedMemberUser.nickname || selectedMemberUser.name || 'a pessoa'}
+                  <UserPlus size={18} /> Adicionar {selectedMemberUser.nickname || selectedMemberUser.name || 'pessoa'}
                 </button>
               )}
               <button
@@ -3089,7 +3088,7 @@ function GroupForm() {
 
               {members.length === 0 && (
                 <p className="members-empty">
-                  Nenhum membro neste grupo ainda. Use a busca acima para adicionar a primeira pessoa.
+                  Nenhum membro ainda.
                 </p>
               )}
             </div>
@@ -3104,15 +3103,13 @@ function GroupForm() {
               onSubmit={handleSendGroupAlert}
               loading={sendingGroupAlert}
               error={error}
-              titleLabel="Enviar alerta para o grupo"
-              description={groupAlertMembers.length === 0
-                ? 'Adicione membros ao grupo para poder enviar um alerta.'
-                : `Envia uma notificação para ${groupAlertMembers.length} membro(s) deste grupo.`}
+              titleLabel="Alerta ao grupo"
+              description={groupAlertMembers.length === 0 ? 'Sem membros.' : `${groupAlertMembers.length} membro(s).`}
               recipientsLabel={`${groupAlertMembers.length} destinatário(s)`}
-              scopeBadge="Somente este grupo"
+              scopeBadge="Este grupo"
               submitLabel="Enviar alerta"
               titlePlaceholder="Ex: Manutenção hoje às 22h"
-              messagePlaceholder="Escreva o aviso que os membros vão receber"
+              messagePlaceholder="Aviso aos membros"
               className="group-alert-card"
               buttonType="button"
               disabled={groupAlertMembers.length === 0}

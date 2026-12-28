@@ -1211,15 +1211,22 @@ function ManageGroup() {
                   const totalFees = simulateAmount(amt, group?.price_per_slot).platformFee;
                   const net = amt - totalFees;
                   const renewalDate = sub.next_charge_at ? new Date(sub.next_charge_at).toLocaleDateString('pt-BR') : '—';
+                  const manual = isManualSubscription(sub);
                   return (
                     <div key={sub.id} className="finance-table-row">
                       <div className="finance-member-cell">
                         <strong>{sub.user?.name || 'Sem nome'}</strong>
                         <span>{sub.user?.email || ''}</span>
                       </div>
-                      <div className="finance-amount-cell">R$ {amt.toFixed(2)}</div>
-                      <div className="finance-fee-cell">- R$ {totalFees.toFixed(2)}</div>
-                      <div className="finance-net-cell">R$ {net.toFixed(2)}</div>
+                      {manual ? (
+                        <div className="finance-manual-cell">Manual · sem cobrança</div>
+                      ) : (
+                        <>
+                          <div className="finance-amount-cell">R$ {amt.toFixed(2)}</div>
+                          <div className="finance-fee-cell">- R$ {totalFees.toFixed(2)}</div>
+                          <div className="finance-net-cell">R$ {net.toFixed(2)}</div>
+                        </>
+                      )}
                       <div className="finance-renewal-cell">
                         <Calendar size={12} />
                         {renewalDate}
@@ -1243,14 +1250,14 @@ function ManageGroup() {
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 {isAdmin && (
                   <button
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-sm manage-action-btn"
                     onClick={() => navigate(`/admin/groups/${groupId}/membro-manual`)}
                   >
-                    Adicionar membro manual
+                    Membro manual
                   </button>
                 )}
-                <button className="btn btn-ghost btn-sm" onClick={handleSyncMembers} disabled={syncing}>
-                  {syncing ? <><Loader2 size={14} className="spin" /> Sincronizando...</> : 'Sincronizar Assinaturas'}
+                <button className="btn btn-sm manage-action-btn" onClick={handleSyncMembers} disabled={syncing}>
+                  {syncing ? <><Loader2 size={14} className="spin" /> Sincronizando...</> : 'Sincronizar'}
                 </button>
               </div>
             </div>
