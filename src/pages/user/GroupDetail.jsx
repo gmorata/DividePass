@@ -9,7 +9,7 @@ import ServiceLogo from '../../components/ServiceLogo';
 import GroupRules from '../../components/GroupRules';
 import { groupPeriodLabel, groupPriceSuffix } from '../../lib/subscriptionCycles';
 import { grupoEsgotado, grupoDesativado, grupoIndisponivel, statusGrupoLabel } from '../../lib/groupEstado';
-import { resolveGroupContent, videoEmbed, COMPRA_DEFINITIVA } from '../../lib/credentialMode';
+import { resolveGroupContent, videoEmbed } from '../../lib/credentialMode';
 import DownloadsList from '../../components/DownloadsList';
 import { buildGroupShare, shareGroupLink } from '../../lib/shareGroup';
 import './GroupDetail.css';
@@ -213,7 +213,7 @@ function GroupDetail() {
     <button className="btn btn-outline gd-cta-btn" disabled>Aguardando aprovação</button>
   ) : (
     <button type="button" onClick={handleCheckoutClick} className="btn btn-primary gd-cta-btn">
-      Entrar no Grupo — R$ {price.toFixed(2).replace('.', ',')}
+      Entrar neste grupo
     </button>
   );
 
@@ -237,7 +237,7 @@ function GroupDetail() {
           <div className="gd-header-tags">
             {group?.verified && (
               <span className="gd-badge verified" title="A equipe DividePass conferiu este grupo. Compra mais segura.">
-                <Shield size={12} /> <span className="gd-badge-full">Verificado pela DividePass</span><span className="gd-badge-short">Verificado</span>
+                <span className="gd-verified-seal" aria-hidden="true"><Check size={10} strokeWidth={4} /></span> <span className="gd-badge-full">Verificado pela DividePass</span><span className="gd-badge-short">Verificado</span>
               </span>
             )}
             {group?.approval_status === 'pending' && (
@@ -264,13 +264,18 @@ function GroupDetail() {
         </div>
         <div className="gd-header-price">
           <span className="gd-price-value">R$ {price.toFixed(2).replace('.', ',')}</span>
-          <span className="gd-price-cycle">{groupPriceSuffix(group)}</span>
-          <button type="button" className="gd-share-pill" onClick={handleShareGroup}
-            aria-label="Compartilhar este grupo">
-            {shareCopied ? <Check size={16} /> : <Share2 size={16} />}
-            {shareCopied ? 'Link copiado' : 'Compartilhar'}
-          </button>
+          <div className="gd-price-row">
+            <span className="gd-price-cycle">{groupPriceSuffix(group)}</span>
+            <button type="button" className="gd-share-pill" onClick={handleShareGroup}
+              aria-label="Compartilhar este grupo">
+              {shareCopied ? <Check size={15} /> : <Share2 size={15} />}
+              {shareCopied ? 'Link copiado' : 'Compartilhar'}
+            </button>
+          </div>
         </div>
+        {/* CTA de cima: mesmo gatilho do rodapé fixo, logo abaixo do
+            compartilhar/valor para quem não rola até o fim. */}
+        <div className="gd-top-cta">{ctaButton}</div>
       </div>
 
       {/* Resumo curto — só mobile, primeira tela sem textão */}
@@ -304,7 +309,7 @@ function GroupDetail() {
         {!embed && (
           <button type="button" className="gd-hero-video-cta"
             onClick={() => { setOpenSections((prev) => ({ ...prev, how: true })); document.getElementById('gd-como-funciona')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
-            Ver passo a passo e dúvidas frequentes <ChevronDown size={16} />
+            Ver passo a passo e dúvidas <ChevronDown size={16} />
           </button>
         )}
       </div>
@@ -329,7 +334,9 @@ function GroupDetail() {
             ))}
           </ol>
           <div className="gd-compra-definitiva" role="note">
-            <strong>{COMPRA_DEFINITIVA.titulo}</strong> {content.mode === 'individual' ? COMPRA_DEFINITIVA.aviso : COMPRA_DEFINITIVA.avisoGeral}
+            <strong>Antes de pagar:</strong> {content.mode === 'individual'
+              ? 'entrega em até 48h úteis (não é imediato). Após solicitar sua credencial, compra definitiva — sem reembolso e sem garantia. Nosso compromisso é suporte e diálogo.'
+              : 'compra definitiva — sem reembolso e sem garantia. Nosso compromisso é suporte e diálogo. Confira serviço, plano e período.'}
           </div>
           <div className="gd-trust-badges">
             {(content.info.badges || []).map((badge) => (

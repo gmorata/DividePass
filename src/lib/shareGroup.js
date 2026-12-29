@@ -6,7 +6,9 @@ import { groupPriceSuffix } from './subscriptionCycles';
  * O link é PÚBLICO (/grupo/:slug): quem recebe vê logo, preço e vagas e
  * decide sem precisar logar; o login só é pedido no checkout. Nunca entra
  * no texto/link: credencial, e-mail do dono, chave Pix ou nome de
- * fornecedor — só plataforma, preço, vagas/prazo e a regra da casa curta. */
+ * fornecedor — só plataforma, preço e vagas/prazo. "Compra definitiva,
+ * sem garantia/reembolso" NÃO entra no texto compartilhado (pedido do
+ * Gabriel, 29/12/2026): isso se explica na página e no checkout. */
 
 export function groupShareUrl(group, siteUrl) {
   const base = String(siteUrl || 'https://dividepass.com').replace(/\/$/, '');
@@ -38,7 +40,7 @@ export function buildGroupShare({ group, service, spots, siteUrl }) {
 
   return {
     title: `${platform} na DividePass`,
-    text: `${platform} na DividePass por ${priceLabel} — ${detail}. Compra definitiva, sem garantia/reembolso.`,
+    text: `${platform} na DividePass por ${priceLabel} — ${detail}.`,
     url: groupShareUrl(group, siteUrl),
   };
 }

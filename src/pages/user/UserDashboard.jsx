@@ -18,6 +18,7 @@ import WhatsAppGroupCard from '../../components/WhatsAppGroupCard';
 import CreateGroupCta from '../../components/CreateGroupCta';
 import WhatsAppIcon from '../../components/WhatsAppIcon';
 import DashboardHero from '../../components/DashboardHero';
+import CatalogBannerSlider from '../../components/CatalogBannerSlider';
 import { featuredGroups } from '../../lib/featuredGroups';
 import ServiceLogo from '../../components/ServiceLogo';
 import { credentialMode } from '../../lib/credentialMode';
@@ -702,6 +703,17 @@ function UserDashboard() {
           interests={interests}
         />
       )}
+
+      {/* SLIDE DE DESTAQUES — o mesmo do topo do Explorar (promoções e
+          plataformas em alta, mesma fonte de dados), acima dos atalhos
+          (pedido do Gabriel, 29/12/2026). Para quem ainda não assina, o
+          hero dinâmico acima já é o herói da tela: aqui o slide entra
+          compacto para não empilhar dois heróis gigantes. */}
+      <CatalogBannerSlider
+        services={streamingServices}
+        groups={groups}
+        className={temAssinaturas ? 'cat-banner--inicio' : 'cat-banner--inicio cat-banner--compacto'}
+      />
 
       {/* Assinaturas numa seção só (MyGroupsSummary, logo abaixo dos
           atalhos): antes o grupo ativo aparecia duplicado aqui e lá. */}

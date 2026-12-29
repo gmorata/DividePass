@@ -17,7 +17,7 @@ import './dashboard-insights.css';
  * isto: banner com imagem de fundo, logo do serviço, título curto e um botão
  * de verdade. O clique passa a ter para onde ir.
  */
-export default function CatalogBannerSlider({ services = [], groups = [] }) {
+export default function CatalogBannerSlider({ services = [], groups = [], className = '' }) {
   const { sponsoredOffers } = useEngagement();
   const [topSlides, setTopSlides] = useState([]);
   const [index, setIndex] = useState(0);
@@ -123,7 +123,7 @@ export default function CatalogBannerSlider({ services = [], groups = [] }) {
 
   return (
     <section
-      className="cat-banner"
+      className={`cat-banner ${className}`.trim()}
       aria-label="Destaques"
       onMouseEnter={() => { pausado.current = true; }}
       onMouseLeave={() => { pausado.current = false; }}

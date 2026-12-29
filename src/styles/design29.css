@@ -435,3 +435,348 @@ input[type="search"], input[type="tel"], input[type="number"] { min-height: 52px
 .catalog-service-name { font-size: 1.05rem; font-weight: 900; }
 .plat-slide-price, .plat-slide-title { font-weight: 900; letter-spacing: -0.02em; }
 .plat-slides { border-radius: 28px !important; overflow: hidden; }
+
+/* ---------- Grupo: correções do print real (29/12) ----------
+   Título/tags dentro do card, selo verificado azul menor,
+   compartilhar na linha do ciclo, card de preço mais baixo. */
+.gd-header { overflow: hidden; box-sizing: border-box; max-width: 100%; }
+.gd-header-info { flex: 1 1 0; min-width: 0; max-width: 100%; }
+.gd-header-info h1 {
+  font-size: clamp(1.35rem, 6vw, 1.75rem) !important; line-height: 1.12;
+  overflow-wrap: break-word; max-width: 100%;
+}
+.gd-header-sub { font-size: .92rem; overflow-wrap: break-word; }
+/* full/short: um só por vez (a regra de cima punha inline-flex nos dois) */
+.gd-badge-full { display: inline; }
+.gd-badge-short { display: none; }
+@media (max-width: 1023px) {
+  .gd-badge-full { display: none; }
+  .gd-badge-short { display: inline; }
+}
+/* tags cabem no card: quebram com elegância, sem rolagem escondida */
+.gd-tags-row, .gd-header-tags {
+  flex-wrap: wrap !important; overflow: visible !important;
+  mask-image: none !important; -webkit-mask-image: none !important;
+  gap: .35rem; max-width: 100%;
+}
+.gd-tags-row .gd-group-tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.gd-badge {
+  padding: .26rem .6rem !important; min-height: 26px; gap: .32rem;
+  font-size: .72rem; max-width: 100%;
+}
+.gd-group-tags .group-tag { padding: .24rem .55rem; font-size: .7rem; min-height: 26px; }
+/* selo verificado azul estilo Meta: check branco em selo azul, menor */
+.gd-badge.verified {
+  background: rgba(0, 149, 246, .14) !important; color: #38b6ff !important;
+  box-shadow: none !important;
+}
+[data-theme='light'] .gd-badge.verified { color: #0077cc !important; }
+.gd-verified-seal {
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #0095f6; color: #fff;
+}
+/* card de preço mais baixo, fonte menor sem perder força */
+.gd-header-price { padding: .95rem 1.1rem; margin-top: .8rem; box-sizing: border-box; }
+.gd-price-value { font-size: 2.35rem !important; position: relative; z-index: 1; }
+.gd-price-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .7rem; width: 100%; margin-top: .3rem; position: relative; z-index: 1;
+}
+.gd-price-cycle { font-size: .92rem; min-width: 0; }
+.gd-share-pill {
+  min-height: 40px; padding: .42rem .8rem; margin: 0 0 0 auto; flex: 0 0 auto;
+  font-size: .82rem; color: #fff !important;
+  background: rgba(255,255,255,.16) !important;
+  border: 1px solid rgba(255,255,255,.45) !important;
+}
+.gd-share-pill svg { color: #fff; }
+@media (max-width: 480px) {
+  .gd-header { padding: 1.15rem 1.05rem !important; gap: .8rem; }
+  .gd-header-service { width: 64px !important; height: 64px !important; border-radius: 18px !important; }
+}
+.gd-badge, .gd-group-tags .group-tag { height: 28px; line-height: 1; align-self: flex-start; }
+.gd-header-tags, .gd-tags-row { align-items: center; }
+.gd-badge { align-items: center; justify-content: flex-start; }
+.gd-badge > span { line-height: 1; }
+/* os spans full/short herdavam padding de badge: zera */
+.gd-badge-full, .gd-badge-short { padding: 0 !important; min-height: 0; border-radius: 0 !important; }
+
+/* ---------- Grupo fix2 (29/12, prints do Gabriel) ----------
+   Seções: título em cima, "ver detalhes" embaixo, card inteiro clicável
+   (o header é o card fechado); padding interno enxuto (~8px) no mobile;
+   texto à esquerda com largura útil; passos em linhas legíveis. */
+.gd-section { padding: .55rem .5rem !important; }
+.gd-section-header {
+  display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: flex-start; gap: .3rem; width: 100%;
+  padding: .5rem .4rem; text-align: left; min-height: 52px;
+  background: none; border: 0; cursor: pointer;
+}
+.gd-section-header h2 {
+  font-size: 1.18rem !important; line-height: 1.15; text-align: left;
+  margin: 0; overflow-wrap: break-word; max-width: 100%;
+}
+.gd-section-toggle {
+  display: inline-flex; align-items: center; gap: .25rem;
+  font-size: .82rem; font-weight: 700; color: var(--primary);
+  white-space: nowrap;
+}
+.gd-section-body { padding: .35rem .4rem .55rem; text-align: left; }
+.gd-section-body p { font-size: .92rem; line-height: 1.5; text-align: left; }
+.gd-steps { grid-template-columns: 1fr !important; gap: .45rem; margin: .7rem 0; }
+.gd-step {
+  display: flex; align-items: center; gap: .7rem; text-align: left;
+  padding: .65rem .7rem; font-size: .92rem; line-height: 1.4;
+}
+.gd-step-num { flex: 0 0 auto; width: 32px; height: 32px; margin: 0; font-size: .9rem; }
+.gd-compra-definitiva {
+  padding: .65rem .7rem; margin: .6rem 0; font-size: .88rem; line-height: 1.5;
+  border-radius: 16px; text-align: left;
+}
+.gd-trust-badges { gap: .4rem; margin: .55rem 0 .2rem; justify-content: flex-start; }
+.gd-trust-badge { font-size: .76rem; padding: .32rem .6rem; text-align: left; }
+.gd-faq-question { padding: .75rem .35rem; font-size: .94rem; font-weight: 700; text-align: left; min-height: 48px; }
+.gd-faq-answer { padding: 0 .35rem .7rem; }
+.gd-faq-answer p { font-size: .9rem; line-height: 1.55; text-align: left; }
+.gd-mobile-summary { padding: .8rem .85rem; }
+.gd-hero-video { padding: .8rem .85rem; }
+.gd-hero-video-cta { width: 100%; justify-content: center; min-height: 48px; text-align: center; }
+/* CTA fixo proporcional: pill 1 linha, preço já está ao lado */
+.gd-mobile-cta { padding: .55rem .65rem; gap: .55rem; border-radius: 24px !important; }
+.gd-mobile-cta .gd-cta-btn {
+  min-height: 52px !important; font-size: .98rem !important;
+  padding: .6rem 1rem; white-space: nowrap; flex: 1 1 auto; min-width: 0;
+}
+.gd-mobile-price strong { font-size: 1.05rem; white-space: nowrap; }
+.gd-mobile-price span { font-size: .72rem; white-space: nowrap; }
+.gd-mobile-share { flex: 0 0 auto; width: 48px; height: 48px; }
+@media (min-width: 1024px) {
+  .gd-section { padding: 1rem 1.1rem !important; }
+  .gd-section-toggle { font-size: .82rem; }
+}
+
+/* ---------- Escala global menor (29/12, prints do Gabriel) ----------
+   O app inteiro tinha crescido demais: letras, cards e logos grandes,
+   Explorar em 2 colunas, botões quebrando em 2 linhas e pouco espaço
+   útil. Reduz a escala mantendo o estilo (herói, degradê, pill, preço
+   forte), estica o conteúdo até ~5px da borda e devolve 3 colunas
+   ao Explorar. Toque ≥44px nos alvos principais. */
+@media (max-width: 850px) {
+  body { font-size: 15px; }
+  h1 { font-size: 1.5rem !important; }
+  h2 { font-size: 1.12rem !important; }
+  h3 { font-size: 1rem !important; }
+  .main-content, .admin-page-wrap {
+    padding-left: .35rem !important; padding-right: .35rem !important;
+    padding-top: .6rem !important;
+  }
+  .page-header h1, .admin-header h1, .dash-header h1 { font-size: 1.45rem; }
+  .page-header p, .page-subtitle { font-size: .88rem; }
+  .home-section-head h2, .dash-section-head h2,
+  .invoice-history > h2, .billing-subscriptions > h2 { font-size: 1.08rem; }
+  .card, .dp-card, .admin-card { border-radius: 20px !important; }
+
+  /* Botões em 1 linha, proporcionais */
+  .btn {
+    min-height: 46px; padding: .6rem 1.05rem; font-size: .92rem;
+    white-space: nowrap; display: inline-flex; align-items: center;
+    justify-content: center; gap: .45rem;
+  }
+  .btn-sm { min-height: 44px; padding: .45rem .8rem; font-size: .85rem; }
+
+  /* Busca e abas menores */
+  .home-search, .catalog-search-wrap, .search-input-wrap, .subs-search {
+    min-height: 48px; padding-left: .85rem;
+  }
+  .home-category-pill { min-height: 44px; padding: .42rem .8rem !important; font-size: .88rem; }
+  .home-category-icon { width: 20px !important; height: 20px !important; }
+  .filter-btn, .subs-pill { min-height: 44px; padding: .45rem .85rem; font-size: .88rem; }
+
+  /* Início: herói e listas proporcionais */
+  .dash-hero { padding: 1rem .85rem !important; border-radius: 22px !important; }
+  .dash-hero-price-value { font-size: clamp(2rem, 10vw, 2.4rem) !important; }
+  .dash-hero-btn { min-height: 50px; font-size: .95rem; padding: .65rem 1.1rem; }
+  .dash-hero-eyebrow { font-size: .76rem; padding: .26rem .65rem; }
+  .home-featured-card, .home-last-invoice, .savings-service-row {
+    padding: .6rem .65rem !important; min-height: 60px; border-radius: 18px !important;
+  }
+  .home-featured-logo { width: 44px !important; height: 44px !important; border-radius: 13px !important; }
+  .home-featured-info strong { font-size: .95rem; }
+  .home-featured-price { font-size: 1.05rem; }
+  .quick-card-icon { width: 52px !important; height: 52px !important; }
+  .quick-card-label { font-size: .8rem; }
+  .plat-slides { border-radius: 22px !important; }
+
+  /* Explorar: 3 colunas de volta, card e logo menores */
+  .catalog-grid { grid-template-columns: repeat(3, 1fr) !important; gap: .45rem !important; }
+  .catalog-grid > * {
+    padding: .5rem .3rem .55rem !important; min-height: 0; border-radius: 18px !important;
+    display: flex; flex-direction: column; align-items: center; gap: .4rem;
+  }
+  .catalog-header {
+    aspect-ratio: auto !important; width: 54px; height: 54px;
+    border-radius: 15px; overflow: hidden; flex: 0 0 auto;
+  }
+  .catalog-logo { width: 40px !important; height: 40px !important; border-radius: 11px !important; }
+  .catalog-icon-text { font-size: 1.25rem; }
+  .catalog-service-name {
+    font-size: .78rem; line-height: 1.2; text-align: center;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .catalog-platform-logo { width: 48px !important; height: 48px !important; border-radius: 15px !important; }
+  .groups-grid { gap: .6rem !important; }
+  .group-card { padding: .8rem !important; border-radius: 20px !important; }
+  .gc-photo { width: 44px !important; height: 44px !important; border-radius: 14px !important; }
+  .gc-price-value { font-size: 1.45rem !important; }
+  .gc-name-row strong, .gc-info h3 { font-size: 1rem; }
+  .empty-groups, .empty-state, .empty-credentials, .billing-empty { padding: 1.2rem .9rem; }
+
+  /* Minhas assinaturas: lista arrumada e menor.
+     (.mgs-group é o NOME do grupo, não o card — a regra antiga o
+     estilizava como card e desarrumava a linha inteira.) */
+  .mgs-head h2 { font-size: 1.15rem; }
+  .mgs-tabs button, .mgs-tab { min-height: 42px; padding: .42rem .8rem; font-size: .85rem; }
+  .mgs-list { gap: .5rem; }
+  .mgs-row {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: "logo info right" "logo info actions";
+    gap: .3rem .6rem; padding: .55rem .6rem;
+    border: 0 !important; border-radius: 18px !important; background: var(--surface);
+    min-height: 0;
+  }
+  .mgs-logo { width: 44px !important; height: 44px !important; border-radius: 13px !important; }
+  .mgs-info strong { font-size: .95rem; }
+  .mgs-group {
+    border: 0 !important; border-radius: 0 !important; background: none !important;
+    padding: 0 !important; min-height: 0; font-size: .74rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mgs-price { font-size: 1rem; }
+  .mgs-badge { font-size: .66rem; padding: .12rem .45rem; }
+  .mgs-actions { justify-content: flex-end; }
+  .mgs-btn {
+    min-height: 40px; padding: .4rem .7rem; font-size: .8rem;
+    border-radius: 999px !important; border: 0 !important; white-space: nowrap;
+  }
+
+  /* Acesso/credenciais: botão 1 linha, datas lado a lado dentro do card */
+  .credential-list-card, .credential-card, .cred-profile-card, .access-blocked-card {
+    padding: .65rem .6rem !important; min-height: 0; border-radius: 20px !important;
+  }
+  .credentials-page .credential-header { padding: .55rem .5rem !important; }
+  .credentials-page .credential-body { padding: .6rem .5rem .7rem !important; gap: .7rem !important; }
+  .credential-icon, .credential-list-icon { width: 46px !important; height: 46px !important; border-radius: 14px !important; }
+  .credential-list-info strong, .credential-service strong { font-size: 1rem; }
+  .credentials-page .credential-header h2 { font-size: 1.05rem !important; }
+  .dp-cred-access-btn {
+    min-height: 50px; font-size: .95rem; white-space: nowrap;
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .6rem .8rem;
+  }
+  .dp-cred-video-card { margin: 0 !important; border-radius: 18px !important; }
+  .dp-cred-faq h3 { font-size: 1rem !important; }
+  .dp-cred-faq-item button { padding: .65rem .6rem; font-size: .9rem; min-height: 46px; }
+  .credential-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem;
+    margin-top: .7rem; padding-top: .7rem;
+  }
+  .credential-meta-item {
+    padding: .55rem .6rem; gap: .5rem; min-width: 0;
+    border: 0 !important; border-radius: 16px; background: var(--surface-soft);
+  }
+  .credential-meta-item svg { width: 16px; height: 16px; }
+  .credential-meta-item span { font-size: .72rem; white-space: nowrap; }
+  .credential-meta-item strong { font-size: .9rem; white-space: nowrap; }
+  .cred-field-box { min-height: 50px; border-radius: 15px !important; }
+
+  /* Faturas menores */
+  .billing-sub-card, .billing-pending-card { padding: .75rem .7rem !important; border-radius: 20px !important; }
+  .billing-sub-icon, .billing-pending-icon, .invoice-group-icon {
+    width: 44px !important; height: 44px !important; border-radius: 13px !important;
+  }
+  .billing-sub-price, .billing-pending-amount, .billing-sub-pending-total { font-size: 1.35rem !important; }
+  .billing-sub-head-text strong { font-size: 1rem; }
+  .billing-sub-pay-btn { min-height: 48px; }
+  .invoice-table td { padding: .65rem .5rem; }
+  .pay-method-option { min-height: 56px; border-radius: 16px !important; }
+  .pay-confirm-btn { min-height: 52px; font-size: .98rem; }
+
+  /* Grupo: topo proporcional (seções já enxutas no fix2) */
+  .gd-header { padding: .8rem .65rem !important; border-radius: 22px !important; }
+  .gd-header-service { width: 56px !important; height: 56px !important; border-radius: 16px !important; }
+  .gd-header-price { padding: .8rem .85rem; border-radius: 20px; }
+  .gd-price-value { font-size: 2rem !important; }
+  .gd-mobile-summary, .gd-hero-video { padding: .65rem .6rem; }
+  .back-btn { width: 44px; height: 44px; }
+
+  /* Admin: fila e métricas proporcionais */
+  .queue-head { padding: .9rem .8rem !important; }
+  .queue-head h2 { font-size: 1.12rem !important; }
+  .queue-count { font-size: 1.15rem !important; padding: .22rem .8rem !important; }
+  .queue-card, .queue-group-row { min-height: 54px; padding: .65rem .7rem !important; border-radius: 16px !important; }
+  .queue-groups, .check-queue { padding: .7rem .6rem .8rem; }
+  .check-queue-list > * { padding: .65rem .7rem !important; border-radius: 16px !important; }
+  .metric-card { padding: .85rem !important; border-radius: 20px !important; }
+  .metric-value { font-size: 1.5rem !important; }
+  .metric-icon { width: 40px !important; height: 40px !important; }
+  .subs-metric { padding: .75rem .8rem !important; border-radius: 18px !important; }
+  .subs-metric-value { font-size: 1.45rem !important; }
+  .subscriptions-table td { padding: .65rem .5rem; }
+  .user-avatar { width: 40px !important; height: 40px !important; }
+  .action-btn { width: 44px; height: 44px; }
+  .support-row, .activity-item { min-height: 52px; }
+
+  /* Tab bar menor, colada na extremidade */
+  .dp-bottom-nav { left: .35rem; right: .35rem; padding: .3rem !important; }
+  .dp-bottom-nav-item { min-height: 50px; font-size: .64rem; }
+}
+
+/* Grupo: CTA de cima (abaixo do compartilhar) + Explorar enxuto */
+.gd-top-cta { width: 100%; margin-top: .65rem; position: relative; z-index: 1; }
+.gd-top-cta .gd-cta-btn {
+  width: 100%; min-height: 52px !important; font-size: 1rem !important;
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  white-space: nowrap; padding: .65rem 1rem;
+}
+@media (max-width: 850px) {
+  .page-header { margin-bottom: .6rem !important; }
+  .cat-banner { margin-bottom: .7rem !important; }
+  .cat-banner-card { min-height: 0 !important; padding: .85rem .9rem !important; border-radius: 20px !important; }
+  .cat-banner-title { font-size: 1.15rem !important; }
+  .cat-banner-price-value { font-size: 1.45rem !important; }
+  .cat-banner-cta { min-height: 44px; padding: .5rem .9rem !important; font-size: .88rem; }
+  .cat-banner-logo { width: 38px !important; height: 38px !important; }
+  .topic-cards { margin-bottom: .6rem !important; }
+  .topic-card { min-width: 0 !important; padding: .45rem .55rem !important; gap: .3rem !important; border-radius: 16px !important; }
+  .topic-card-icon { width: 44px !important; height: 44px !important; }
+  .topic-card-label { font-size: .76rem !important; }
+  .catalog-toolbar { margin-bottom: .6rem !important; }
+  .catalog-search-wrap input, .home-search input { min-height: 46px; }
+  .quick-card-icon svg { width: 24px; height: 24px; }
+}
+
+/* Minhas assinaturas: scroll horizontal com o próximo espiando */
+@media (max-width: 850px) {
+  .mgs-list {
+    display: flex !important; flex-direction: row; gap: .55rem;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    padding: .15rem .35rem .35rem; margin: 0 -.35rem;
+  }
+  .mgs-list::-webkit-scrollbar { display: none; }
+  .mgs-row {
+    flex: 0 0 82%; max-width: 82%; scroll-snap-align: start;
+    box-sizing: border-box;
+  }
+}
+
+/* Slide de destaques no Início (mesmo do Explorar, acima dos atalhos) */
+.cat-banner--inicio { margin-bottom: .7rem; }
+@media (max-width: 850px) {
+  .cat-banner--compacto .cat-banner-card { padding: .65rem .8rem !important; }
+  .cat-banner--compacto .cat-banner-title { font-size: 1rem !important; }
+  .cat-banner--compacto .cat-banner-price-value { font-size: 1.2rem !important; }
+  .cat-banner--compacto .cat-banner-logo { width: 32px !important; height: 32px !important; }
+  .cat-banner--compacto .cat-banner-sub { display: none; }
+}
