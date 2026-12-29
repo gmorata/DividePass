@@ -10,6 +10,9 @@ import { captureGoogleAdsAttribution } from './lib/googleAds'
 // uma classe do legado, vence a que vem por ultimo — entao o Tailwind
 // sobrepoe o legado, e nao o contrario.
 import './styles/shadcn.css'
+// Design 29/12/2026 aprovado por Gabriel nos prints: entra por último,
+// só apresentação (herói por tela, preço forte, pill, raio grande).
+import './styles/design29.css'
 
 const stored = localStorage.getItem('dp-theme')
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
