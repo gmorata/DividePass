@@ -780,3 +780,70 @@ input[type="search"], input[type="tel"], input[type="number"] { min-height: 52px
   .cat-banner--compacto .cat-banner-logo { width: 32px !important; height: 32px !important; }
   .cat-banner--compacto .cat-banner-sub { display: none; }
 }
+
+/* Header flutuante: descontar a altura dele no topo (29/12, print do Gabriel)
+   A redução de escala acima pôs padding-top:.6rem no .main-content e
+   apagou o pt-20 do layout: o conteúdo nascia atrás do menu flutuante
+   (logo/gatilhos escondidos). Header mobile: top .5rem + ~50px de altura
+   (botão 36px + respiros + borda) = termina em ~58px; com ~12px de
+   respiro, o conteúdo começa em 4.4rem — sem buraco exagerado.
+   scroll-padding faz âncora/rolagem programática parar abaixo dele. */
+@media (max-width: 850px) {
+  :root { --dp-topbar-offset: calc(4.4rem + env(safe-area-inset-top, 0px)); }
+  html { scroll-padding-top: var(--dp-topbar-offset); }
+  .main-content {
+    padding-top: var(--dp-topbar-offset) !important;
+    scroll-padding-top: var(--dp-topbar-offset);
+  }
+  .main-content [id] { scroll-margin-top: var(--dp-topbar-offset); }
+  /* Admin não tem header flutuante (botão de menu + barra de contexto já
+     reservam o topo): só devolve o respiro que a escala tinha cortado. */
+  .admin-page-wrap { padding-top: .85rem !important; }
+  .admin-content { scroll-padding-top: 3.5rem; }
+}
+@media (max-width: 850px) {
+  /* Botão de menu do admin: tamanho fixo para caber na barra de contexto
+     (a escala global o tinha esticado e ele vazava sobre o título). */
+  .admin-mobile-btn { width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0 !important; }
+}
+
+/* Slide de destaques = grupos reais, mais baixo (29/12, Gabriel):
+   sem preço oficial riscado nem % de desconto; vagas/prazo na mesma
+   linha do título, na extremidade oposta. */
+.cat-banner-card--grupo { min-height: 0; align-items: stretch; padding: .8rem .9rem; }
+.cat-banner-card--grupo .cat-banner-content { width: 100%; gap: .55rem; justify-content: center; }
+.cat-banner-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: .6rem; width: 100%; min-width: 0;
+}
+.cat-banner-head .cat-banner-title-row { min-width: 0; flex: 1 1 auto; }
+.cat-banner-titles { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
+.cat-banner-titles .cat-banner-title {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.cat-banner-logo-letter { font-weight: 800; font-size: 1rem; color: #fff; }
+.cat-banner-vagas {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: .3rem;
+  padding: .28rem .55rem; border-radius: 999px; white-space: nowrap;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22);
+  font-size: .72rem; font-weight: 700; color: #fff;
+}
+.cat-banner-vagas--urgente { background: rgba(245,158,11,.28); border-color: rgba(245,158,11,.55); }
+.cat-banner-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .6rem; width: 100%;
+}
+.cat-banner-entrada { font-size: .74rem; font-weight: 600; color: rgba(255,255,255,.75); }
+.cat-banner-card--grupo .cat-banner-cta { margin-top: 0; flex: 0 0 auto; }
+@media (max-width: 850px) {
+  .cat-banner-card--grupo { padding: .7rem .8rem !important; }
+  .cat-banner-card--grupo .cat-banner-title { font-size: 1.02rem !important; }
+  .cat-banner-card--grupo .cat-banner-price-value { font-size: 1.3rem !important; }
+  .cat-banner-card--grupo .cat-banner-logo { width: 36px !important; height: 36px !important; }
+  .cat-banner-card--grupo .cat-banner-cta { min-height: 40px; padding: .45rem .8rem !important; }
+  .cat-banner--compacto .cat-banner-card--grupo { padding: .6rem .75rem !important; }
+}
+.cat-banner-card--grupo .cat-banner-price { flex-wrap: wrap; row-gap: .1rem; min-width: 0; }
+.cat-banner-card--grupo .cat-banner-price-value,
+.cat-banner-card--grupo .cat-banner-price small { white-space: nowrap; }
+.cat-banner-card--grupo .cat-banner-entrada { flex-basis: 100%; white-space: nowrap; }
