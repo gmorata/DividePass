@@ -62,30 +62,42 @@ function GroupDetail() {
       `;
       const query = user ? QUERY : PUBLIC_QUERY;
 
-      let data;
-
-      const { data: bySlug } = await supabase
-        .from('groups')
-        .select(query)
-        .eq('slug', groupSlug)
-        .maybeSingle();
-
-      if (bySlug) {
-        data = bySlug;
-      } else {
-        const { data: byId } = await supabase
+      // Erro de rede/API NÃO é "grupo não encontrado": sem isso, uma
+      // falha transitória virava 404 para visitante em grupo válido
+      // (caso Crunchyroll 222222, 31/12/2026). Tenta de novo antes de
+      // concluir, e erro persistente mostra mensagem própria.
+      const fetchGroup = async () => {
+        const bySlug = await supabase
+          .from('groups')
+          .select(query)
+          .eq('slug', groupSlug)
+          .maybeSingle();
+        if (bySlug.data || bySlug.error) return bySlug;
+        return supabase
           .from('groups')
           .select(query)
           .eq('id', groupSlug)
           .maybeSingle();
-        data = byId;
-      }
+      };
 
-      if (!data) {
+      let result = await fetchGroup();
+      for (let attempt = 0; result.error && attempt < 2; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+        result = await fetchGroup();
+      }
+      const data0 = result.data;
+
+      if (result.error) {
+        setError('Não conseguimos carregar este grupo agora. Confira sua conexão e tente de novo.');
+        setLoading(false);
+        return;
+      }
+      if (!data0) {
         setError('Grupo não encontrado.');
         setLoading(false);
         return;
       }
+      let data = data0;
 
       if (!user) {
         // Vagas públicas: visitante conta membros por status, sem user_id.
@@ -153,9 +165,14 @@ function GroupDetail() {
         </button>
         <div className="empty-state">
           <AlertCircle size={48} style={{ color: 'var(--text-soft)', margin: '0 auto 1rem' }} />
-          <p>{isPublicRoute && !user
+          <p>{isPublicRoute && !user && error === 'Grupo não encontrado.'
             ? 'Este grupo está esgotado ou não está mais disponível.'
             : error}</p>
+          {error !== 'Grupo não encontrado.' && (
+            <button type="button" className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => window.location.reload()}>
+              Tentar de novo
+            </button>
+          )}
           <Link to={user ? '/dashboard/catalog' : '/'} className="btn btn-primary" style={{ marginTop: '1rem' }}>
             {user ? 'Ver Catálogo' : 'Ver a DividePass'}
           </Link>
