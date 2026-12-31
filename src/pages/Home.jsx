@@ -48,6 +48,7 @@ const getCycleMonths = (billingCycle, customMonths = null) => {
 };
 import { supabase } from '../lib/supabase';
 import { visibilityColumnAvailable } from '../lib/groupVisibility';
+import { PUBLIC_GROUP_SELECT, ofertaPublica } from '../lib/publicOffer';
 import './Home.css';
 
 const CATEGORIES = [
@@ -489,16 +490,23 @@ export default function Home() {
       }
     });
 
-    // Contadores da landing: só grupos PÚBLICOS contam (grupo privado não
-    // aparece para o público).
+    // Vitrine da landing: só grupo público, aprovado e vendável conta.
+    // O select é o público (lib/publicOffer): pedir `credential_mode`
+    // aqui derrubava a query inteira sem login (42501, coluna sem
+    // grant anon) e a home mostrava "Lista de espera" em tudo.
     (async () => {
       const hasVisibility = await visibilityColumnAvailable();
       let query = supabase
         .from('groups')
-        .select('id, service_id, status, members:group_members(status), max_size, price_per_slot, credential_mode')
-        .in('status', ['open', 'forming']);
+        .select(PUBLIC_GROUP_SELECT)
+        .in('status', ['open', 'forming'])
+        .eq('approval_status', 'approved');
       if (hasVisibility) query = query.eq('visibility', 'public');
-      const { data } = await query;
+      const { data, error } = await query;
+      if (error) {
+        console.warn('[home] grupos públicos:', error.message);
+        return;
+      }
       if (data) setGroups(data);
     })();
 
@@ -860,16 +868,23 @@ export default function Home() {
                     </div>
                     <span className="home-service-name">{service.name}</span>
                     {(() => {
+                      // Preço/vaga do grupo aberto vendável — a mesma
+                      // conta da página da plataforma (lib/publicOffer),
+                      // nunca preço de plano nem de grupo cheio/esgotado.
                       const gs = groups.filter(g => g.service_id === service.id);
                       if (!gs.length) return <span className="home-service-offer home-service-offer-wait">Lista de espera</span>;
-                      const precos = gs.map(g => Number(g.price_per_slot)).filter(p => p > 0);
-                      const vagas = gs.filter(g => g.credential_mode !== 'individual' && g.max_size)
-                        .reduce((acc, g) => acc + Math.max(0, g.max_size - (g.members || []).filter(m => m.status === 'active').length), 0);
-                      const parceiro = gs.some(g => g.credential_mode === 'individual');
+                      const oferta = ofertaPublica(gs, service);
+                      if (!oferta) return <span className="home-service-offer home-service-offer-wait">Esgotado</span>;
+                      const detalhe = oferta.parceiro
+                        ? 'Via Parceiro · até 48h úteis'
+                        : oferta.vagas > 0
+                          ? `${oferta.vagas} ${oferta.vagas === 1 ? 'vaga' : 'vagas'}${oferta.entrada > 0 ? ` · + entrada ${fmtBRL(oferta.entrada)}` : ''}`
+                          : 'Ver grupos';
                       return (
                         <span className="home-service-offer">
-                          {precos.length ? `a partir de ${fmtBRL(Math.min(...precos))}` : 'Ver grupos'}
-                          {vagas > 0 ? ` · ${vagas} ${vagas === 1 ? 'vaga' : 'vagas'}` : parceiro ? ' · Via Parceiro' : ''}
+                          a partir de {fmtBRL(oferta.preco)}{oferta.ciclo === 'days' ? '' : '/mês'}
+                          <br />
+                          {detalhe}
                         </span>
                       );
                     })()}

@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { ofertaPublica } from '../lib/publicOffer';
 import './ServicesCarousel.css';
+
+const fmtBRL = (value) => `R$ ${Number(value || 0).toFixed(2).replace('.', ',')}`;
 
 const CAROUSEL_SIZE = 3;
 const AUTOPLAY_INTERVAL = 5000;
@@ -15,21 +18,19 @@ export default function ServicesCarousel({ services, groups, basePath = '/' }) {
 
   const servicesWithGroups = useMemo(() => {
     if (!groups?.length || !services?.length) return [];
-    const groupServiceIds = new Set(groups.map(g => g.service_id));
+    // Só entra quem tem grupo VENDÁVEL agora, com preço/vaga reais
+    // (mesma conta do cartão da home e da página da plataforma).
+    // Grupo cheio/esgotado não vira "Disponível" aqui.
     return services
-      .filter(s => groupServiceIds.has(s.id))
       .map(s => {
         const serviceGroups = groups.filter(g => g.service_id === s.id);
-        const totalGroups = serviceGroups.length;
-        const totalSpots = serviceGroups.reduce((acc, g) => {
-          const activeMembers = g.members?.filter(m => m.status === 'active' || m.status === 'pending').length || 0;
-          const maxSize = g.max_size || s.max_group_size || 0;
-          return acc + (maxSize > 0 ? Math.max(0, maxSize - activeMembers) : 0);
-        }, 0);
+        const oferta = ofertaPublica(serviceGroups, s);
+        if (!oferta) return null;
         const ordem = Math.min(...serviceGroups.map(g => g.featured_order ?? 9999));
-        return { ...s, totalGroups, totalSpots, ordem };
+        return { ...s, oferta, ordem };
       })
-      .sort((a, b) => (a.ordem - b.ordem) || (b.totalGroups - a.totalGroups));
+      .filter(Boolean)
+      .sort((a, b) => (a.ordem - b.ordem) || (b.oferta.vagas - a.oferta.vagas));
   }, [groups, services]);
 
   const totalPages = Math.ceil(servicesWithGroups.length / CAROUSEL_SIZE);
@@ -120,7 +121,12 @@ export default function ServicesCarousel({ services, groups, basePath = '/' }) {
                     <span className="sc-card-name">{service.name}</span>
                     <span className="sc-card-status">
                       <span className="sc-card-dot" />
-                      Disponível
+                      a partir de {fmtBRL(service.oferta.preco)}{service.oferta.ciclo === 'days' ? '' : '/mês'}
+                      {service.oferta.parceiro
+                        ? ' · Via Parceiro'
+                        : service.oferta.vagas > 0
+                          ? ` · ${service.oferta.vagas} ${service.oferta.vagas === 1 ? 'vaga' : 'vagas'}`
+                          : ''}
                     </span>
                   </Link>
                 ))}

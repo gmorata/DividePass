@@ -9,20 +9,22 @@ let cached = null;
  *    (PostgREST 42703);
  *  - filtrar por `visibility` nas listagens publicas quebraria a query.
  *
- * A mesma estrategia de `lib/groupHasAds.js`: o front pergunta se a coluna ja
- * esta no `select('*')` e so usa o campo quando ela existe.
+ * O front pergunta pela coluna direto (`select('visibility')`) e so usa
+ * o campo quando ela existe — `select('*')` nao serve sem login.
  */
 export async function visibilityColumnAvailable() {
   if (cached === true) return true;
 
   try {
-    const { data, error } = await supabase.from('groups').select('*').limit(1);
+    // Pergunta SÓ pela coluna: `select('*')` sem login devolve 42501
+    // (há colunas de `groups` sem grant anon), e a resposta antiga —
+    // "coluna não existe" — fazia a vitrine pública pular o filtro de
+    // grupo público. Sem a coluna, o erro é de coluna inexistente;
+    // com ela, a query passa mesmo se nenhuma linha voltar.
+    const { error } = await supabase.from('groups').select('visibility').limit(1);
     if (error) return false;
 
-    const row = data && data[0];
-    if (!row) return false;
-
-    cached = 'visibility' in row;
+    cached = true;
     return cached;
   } catch {
     return false;
