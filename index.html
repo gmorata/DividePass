@@ -16,14 +16,14 @@
     <meta name="description" content="A DividePass conecta usuarios a grupos de assinaturas digitais para dividir custos e economizar ate 75% em Netflix, Spotify, Disney+, ChatGPT Plus e mais." />
     <meta name="keywords" content="compartilhar assinatura, rateio streaming, dividir Netflix, dividir Spotify, economizar assinatura digital, grupo assinatura, DividePass" />
     <meta name="author" content="DividePass" />
-    <link rel="canonical" href="https://dividepass.com.br" />
+    <link rel="canonical" href="https://dividepass.com/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://dividepass.com.br" />
+    <meta property="og:url" content="https://dividepass.com/" />
     <meta property="og:title" content="DividePass - Compartilhe Assinaturas Digitais e Economize ate 75%" />
     <meta property="og:description" content="A DividePass conecta usuarios a grupos de assinaturas digitais para dividir custos e economizar ate 75% em Netflix, Spotify, Disney+, ChatGPT Plus e mais." />
-    <meta property="og:image" content="https://dividepass.com.br/logo.png" />
+    <meta property="og:image" content="https://dividepass.com/logo.png" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="DividePass" />
 
@@ -31,7 +31,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="DividePass - Compartilhe Assinaturas Digitais e Economize ate 75%" />
     <meta name="twitter:description" content="A DividePass conecta usuarios a grupos de assinaturas digitais para dividir custos e economizar ate 75%." />
-    <meta name="twitter:image" content="https://dividepass.com.br/logo.png" />
+    <meta name="twitter:image" content="https://dividepass.com/logo.png" />
 
     <!-- Schema.org Organization -->
     <script type="application/ld+json">
@@ -39,10 +39,10 @@
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "DividePass",
-      "url": "https://dividepass.com.br",
-      "logo": "https://dividepass.com.br/logo.png",
+      "url": "https://dividepass.com/",
+      "logo": "https://dividepass.com/logo.png",
       "description": "Plataforma brasileira para compartilhamento e rateio de assinaturas digitais com seguranca e economia de ate 75%.",
-      "email": "suporte@dividepass.com.br",
+      "email": "suporte@dividepass.com",
       "sameAs": []
     }
     </script>
@@ -53,12 +53,7 @@
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "DividePass",
-      "url": "https://dividepass.com.br",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://dividepass.com.br/?q={search_term_string}",
-        "query-input": "required name=search_term_string"
-      }
+      "url": "https://dividepass.com/"
     }
     </script>
 
@@ -127,6 +122,27 @@
         }
       ]
     }
+    </script>
+    <!-- Canonical por rota publica: a SPA serve este mesmo index.html em
+         todas as rotas; sem isto, /netflix e /grupo/<slug> se anunciavam
+         como a home. So ajusta canonical/og:url em rota publica conhecida;
+         titulo/descricao por rota dependem de prerender (fora do P0). -->
+    <script>
+      (function () {
+        var path = window.location.pathname.replace(/\/+$/, '') || '/';
+        var reservadas = ['login', 'register', 'forgot-password', 'reset-password',
+          'payment', 'checkout', 'checkout-link', 'pesquisa', 'onboarding',
+          'acesso', 'dashboard', 'admin', 'v2', 'api'];
+        var publica = path === '/' || path === '/sobre' || path === '/faq'
+          || /^\/grupo\/[A-Za-z0-9_-]+$/.test(path)
+          || (/^\/[A-Za-z0-9_-]+$/.test(path) && reservadas.indexOf(path.slice(1)) === -1);
+        if (!publica) return;
+        var url = 'https://dividepass.com' + (path === '/' ? '/' : path);
+        var canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical) canonical.setAttribute('href', url);
+        var ogUrl = document.querySelector('meta[property="og:url"]');
+        if (ogUrl) ogUrl.setAttribute('content', url);
+      })();
     </script>
   </head>
   <body>

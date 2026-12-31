@@ -6,8 +6,13 @@ Disallow: /login
 Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
+Disallow: /onboarding
 Disallow: /checkout/
+Disallow: /v2/checkout/
+Disallow: /checkout-link/
 Disallow: /payment/
+Disallow: /acesso/
+Disallow: /pesquisa/
 Disallow: /api/
 
-Sitemap: https://dividepass.com.br/sitemap.xml
+Sitemap: https://dividepass.com/sitemap.xml

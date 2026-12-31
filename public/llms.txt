@@ -4,32 +4,30 @@ A DividePass e uma plataforma brasileira que facilita o compartilhamento e o rat
 
 ## Documentacao
 
-- Site oficial: https://dividepass.com.br
-- Sobre: https://dividepass.com.br/sobre
-- FAQ: https://dividepass.com.br/faq
-- Catalogo de grupos: https://dividepass.com.br (login necessario)
+- Site oficial: https://dividepass.com
+- Sobre: https://dividepass.com/sobre
+- FAQ: https://dividepass.com/faq
+- Catalogo de grupos: https://dividepass.com/
+- Sitemap (todas as paginas publicas de plataforma e grupo): https://dividepass.com/sitemap.xml
 
-## Paginas de Plataformas
+## Paginas de Plataformas (exemplos; lista completa e atual no sitemap)
 
-- Netflix: https://dividepass.com.br/netflix
-- Disney+: https://dividepass.com.br/disney-plus
-- Spotify: https://dividepass.com.br/spotify
-- Amazon Prime Video: https://dividepass.com.br/prime-video
-- HBO Max: https://dividepass.com.br/hbo-max
-- ChatGPT Plus: https://dividepass.com.br/chatgpt-plus
-- YouTube Premium: https://dividepass.com.br/youtube-premium
-- Adobe Creative Cloud: https://dividepass.com.br/adobe-creative-cloud
-- Microsoft 365: https://dividepass.com.br/microsoft-365
-- Canva Pro: https://dividepass.com.br/canva-pro
-- Crunchyroll: https://dividepass.com.br/crunchyroll
-- Deezer: https://dividepass.com.br/deezer
-- Paramount+: https://dividepass.com.br/paramount-plus
-- Duolingo: https://dividepass.com.br/duolingo
-- GitHub Copilot: https://dividepass.com.br/github-copilot
+- Netflix: https://dividepass.com/netflix
+- Disney+: https://dividepass.com/disney-plus
+- Spotify: https://dividepass.com/spotify
+- Amazon Prime Video: https://dividepass.com/prime-video
+- Max: https://dividepass.com/max
+- ChatGPT: https://dividepass.com/chatgpt
+- YouTube: https://dividepass.com/youtube
+- Microsoft 365: https://dividepass.com/microsoft-365
+- Canva: https://dividepass.com/canva
+- Crunchyroll: https://dividepass.com/crunchyroll
+- Deezer: https://dividepass.com/deezer
+- Duolingo: https://dividepass.com/duolingo
 
 ## Contato
 
-- Email: suporte@dividepass.com.br
+- Email: suporte@dividepass.com
 
 ## Produtos e Servicos Disponiveis
 
